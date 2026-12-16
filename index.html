@@ -1,0 +1,3416 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Geo&Logic Hub Games — Minijuegos Interactivos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-canvas: #F3F1EC;
+      --surface: #FFFFFF;
+      --surface-alt: #FAF9F6;
+      --surface-muted: #EAE6DD;
+      --ink: #182232;
+      --ink-muted: #556070;
+      --ink-light: #86909E;
+      --border: #D8D2C5;
+
+      --emerald: #16795A;
+      --emerald-dark: #0F543E;
+      --emerald-soft: #E5F5EF;
+
+      --coral: #E05A47;
+      --coral-dark: #B03C2B;
+      --coral-soft: #FDECE9;
+
+      --indigo: #3B49DF;
+      --indigo-dark: #2833A8;
+      --indigo-soft: #ECEEFE;
+
+      --amber: #D9822B;
+      --amber-dark: #9E5B18;
+      --amber-soft: #FEF3E6;
+
+      --radius-xl: 22px;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Space Grotesk', sans-serif;
+      letter-spacing: -0.025em;
+    }
+
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: inherit;
+    }
+
+    #ambient-bg {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Botones Táctiles 3D Estilo Estudio */
+    .btn-3d {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 0.92rem;
+      padding: 12px 20px;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--ink);
+      border-bottom-width: 5px;
+      background: var(--surface);
+      color: var(--ink);
+      transition: transform 0.1s cubic-bezier(0.34, 1.56, 0.64, 1), border-bottom-width 0.1s, background-color 0.15s;
+      user-select: none;
+    }
+
+    .btn-3d:hover:not(:disabled) {
+      transform: translateY(-2px);
+      border-bottom-width: 6px;
+    }
+
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(3px);
+      border-bottom-width: 2px;
+    }
+
+    .btn-3d:disabled {
+      opacity: 0.52;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-emerald { background: var(--emerald); color: #fff; border-color: var(--emerald-dark); }
+    .btn-coral { background: var(--coral); color: #fff; border-color: var(--coral-dark); }
+    .btn-indigo { background: var(--indigo); color: #fff; border-color: var(--indigo-dark); }
+    .btn-amber { background: var(--amber); color: #fff; border-color: var(--amber-dark); }
+    .btn-ink { background: var(--ink); color: #fff; border-color: #090D14; }
+
+    /* Cabecera de Estudio */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(24, 34, 50, 0.96);
+      backdrop-filter: blur(12px);
+      color: #FFFFFF;
+      border-bottom: 3px solid #0E1520;
+      box-shadow: 0 4px 20px rgba(24, 34, 50, 0.16);
+    }
+
+    .header-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+    }
+
+    .brand-emblem {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--coral) 0%, var(--amber) 100%);
+      border: 2px solid #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+      flex-shrink: 0;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .brand:hover .brand-emblem {
+      transform: rotate(-8deg) scale(1.06);
+    }
+
+    .brand-name {
+      font-size: 1.18rem;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .brand-name span {
+      color: #FBBF24;
+    }
+
+    .brand-tag {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #94A3B8;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #F8FAFC;
+    }
+
+    .hud-pill.streak-active {
+      background: rgba(224, 90, 71, 0.24);
+      border-color: #F87171;
+      color: #FEF2F2;
+    }
+
+    .hud-btn {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .hud-btn:hover { background: rgba(255, 255, 255, 0.22); }
+    .hud-btn:active { transform: scale(0.96); }
+
+    .quick-select {
+      background: #243247;
+      color: #FFFFFF;
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      outline: none;
+      cursor: pointer;
+      max-width: 195px;
+    }
+
+    /* Contenedor Principal */
+    main {
+      position: relative;
+      z-index: 10;
+      max-width: 1220px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 26px 20px 56px;
+      flex: 1;
+    }
+
+    /* Banner Reto Diario Único 24h */
+    .daily-hero {
+      background: var(--surface);
+      border: 2.5px solid var(--ink);
+      border-bottom-width: 6px;
+      border-radius: var(--radius-xl);
+      padding: 24px 28px;
+      margin-bottom: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      box-shadow: 0 12px 30px rgba(24, 34, 50, 0.08);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .daily-hero::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 9px;
+      height: 100%;
+      background: linear-gradient(180deg, var(--coral), var(--indigo), var(--emerald));
+    }
+
+    .daily-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .pill-live {
+      background: var(--coral-soft);
+      color: var(--coral-dark);
+      border: 1.5px solid var(--coral);
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .pill-done-today {
+      background: var(--emerald-soft);
+      color: var(--emerald-dark);
+      border: 1.5px solid var(--emerald);
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--coral);
+      animation: pulse 1.6s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.45); opacity: 0.45; }
+    }
+
+    .pill-timer {
+      background: var(--surface-muted);
+      color: var(--ink);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .daily-title {
+      font-size: 1.62rem;
+      font-weight: 800;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+
+    .daily-desc {
+      font-size: 0.92rem;
+      color: var(--ink-muted);
+      max-width: 580px;
+    }
+
+    .daily-actions {
+      display: flex;
+      gap: 10px;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    /* Filtros y Buscador */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+
+    .cat-tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 4px 2px;
+      scrollbar-width: none;
+    }
+
+    .cat-tabs::-webkit-scrollbar { display: none; }
+
+    .cat-tab {
+      padding: 9px 15px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-bottom-width: 4px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      transition: all 0.12s;
+    }
+
+    .cat-tab:hover {
+      border-color: var(--ink);
+      color: var(--ink);
+      transform: translateY(-1px);
+    }
+
+    .cat-tab.active {
+      background: var(--ink);
+      color: #FFFFFF;
+      border-color: var(--ink);
+    }
+
+    .search-wrap {
+      position: relative;
+      min-width: 240px;
+      flex: 1;
+      max-width: 310px;
+    }
+
+    .search-wrap input {
+      width: 100%;
+      padding: 10px 14px 10px 38px;
+      border-radius: 999px;
+      border: 2px solid var(--border);
+      border-bottom-width: 4px;
+      background: var(--surface);
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .search-wrap input:focus { border-color: var(--ink); }
+
+    .search-wrap svg {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--ink-light);
+      pointer-events: none;
+    }
+
+    /* Cuadrícula de 24 Juegos */
+    .hub-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+      gap: 16px;
+    }
+
+    .game-tile {
+      background: var(--surface);
+      border: 2px solid var(--ink);
+      border-bottom-width: 5px;
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), border-bottom-width 0.14s, box-shadow 0.14s;
+      position: relative;
+    }
+
+    .game-tile:hover {
+      transform: translateY(-4px);
+      border-bottom-width: 7px;
+      box-shadow: 0 12px 24px rgba(24, 34, 50, 0.1);
+    }
+
+    .game-tile:active {
+      transform: translateY(2px);
+      border-bottom-width: 3px;
+    }
+
+    .tile-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .tile-icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 14px;
+      border: 2px solid var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 0 var(--ink);
+    }
+
+    .tile-mech {
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1.5px solid currentColor;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .mech-draw { background: var(--coral-soft); color: var(--coral-dark); }
+    .mech-map { background: var(--emerald-soft); color: var(--emerald-dark); }
+    .mech-dial { background: var(--indigo-soft); color: var(--indigo-dark); }
+    .mech-logic { background: var(--amber-soft); color: var(--amber-dark); }
+
+    .tile-title {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+
+    .tile-desc {
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+      line-height: 1.4;
+    }
+
+    .tile-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 10px;
+      border-top: 1.5px dashed var(--border);
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    /* Escenario del Juego */
+    .stage-card {
+      max-width: 740px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 2.5px solid var(--ink);
+      border-bottom-width: 7px;
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      box-shadow: 0 18px 40px rgba(24, 34, 50, 0.12);
+      animation: popIn 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.96) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .stage-topbar {
+      background: var(--surface-alt);
+      border-bottom: 2px solid var(--ink);
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .stage-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn-circle {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 2px solid var(--ink);
+      border-bottom-width: 4px;
+      background: var(--surface);
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s;
+    }
+
+    .btn-circle:active {
+      transform: translateY(2px);
+      border-bottom-width: 2px;
+    }
+
+    /* Pantalla Intro de Juego */
+    .intro-panel {
+      padding: 34px 26px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .intro-badge-lg {
+      width: 76px;
+      height: 76px;
+      border-radius: 20px;
+      border: 2.5px solid var(--ink);
+      box-shadow: 0 4px 0 var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .howto-card {
+      background: var(--surface-alt);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px 22px;
+      width: 100%;
+      max-width: 480px;
+      text-align: left;
+    }
+
+    .howto-card h4 {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+      margin-bottom: 10px;
+    }
+
+    .howto-card ul {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    /* Pantalla Activa de Rondas */
+    .play-panel {
+      padding: 22px 24px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .progress-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .step-bars {
+      display: flex;
+      gap: 6px;
+      flex: 1;
+      max-width: 240px;
+    }
+
+    .step-bar {
+      height: 7px;
+      flex: 1;
+      border-radius: 999px;
+      background: var(--surface-muted);
+      transition: background 0.25s;
+    }
+
+    .step-bar.active { background: var(--ink); }
+    .step-bar.ok { background: var(--emerald); }
+    .step-bar.mid { background: var(--amber); }
+    .step-bar.bad { background: var(--coral); }
+
+    .xp-badge {
+      background: var(--indigo-soft);
+      color: var(--indigo-dark);
+      border: 1.5px solid var(--indigo);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 800;
+    }
+
+    .interactive-box {
+      background: var(--surface-alt);
+      border: 2px solid var(--ink);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      position: relative;
+      touch-action: none;
+    }
+
+    .choice-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .choice-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    @media (max-width: 560px) {
+      .choice-grid { grid-template-columns: 1fr; }
+      .daily-hero { flex-direction: column; align-items: flex-start; }
+      .daily-actions { width: 100%; }
+      .daily-actions button { flex: 1; }
+    }
+
+    .arcade-opt {
+      background: var(--surface);
+      border: 2px solid var(--ink);
+      border-bottom-width: 4px;
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.1s, background-color 0.12s;
+    }
+
+    .arcade-opt:hover:not(:disabled) {
+      background: var(--surface-alt);
+      transform: translateY(-2px);
+      border-bottom-width: 5px;
+    }
+
+    .arcade-opt:active:not(:disabled) {
+      transform: translateY(2px);
+      border-bottom-width: 2px;
+    }
+
+    .arcade-opt.correct {
+      background: var(--emerald-soft) !important;
+      border-color: var(--emerald-dark) !important;
+      color: var(--emerald-dark) !important;
+    }
+
+    .arcade-opt.wrong {
+      background: var(--coral-soft) !important;
+      border-color: var(--coral-dark) !important;
+      color: var(--coral-dark) !important;
+    }
+
+    /* Slider Táctil Grueso */
+    input[type="range"].studio-slider {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 14px;
+      background: var(--surface-muted);
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      outline: none;
+    }
+
+    input[type="range"].studio-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--coral);
+      border: 2.5px solid var(--ink);
+      box-shadow: 0 3px 0 var(--ink);
+      cursor: grab;
+    }
+
+    .result-callout {
+      background: var(--surface-alt);
+      border: 2px solid var(--ink);
+      border-radius: var(--radius-lg);
+      padding: 16px 18px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      animation: popIn 0.2s ease;
+    }
+
+    /* Resumen Final */
+    .summary-panel {
+      padding: 34px 24px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .emoji-card {
+      font-size: 1.8rem;
+      letter-spacing: 6px;
+      background: var(--surface-alt);
+      border: 2px solid var(--ink);
+      border-radius: var(--radius-md);
+      padding: 12px 24px;
+      box-shadow: 0 3px 0 var(--ink);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 34, 50, 0.65);
+      backdrop-filter: blur(4px);
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-box {
+      background: var(--surface);
+      border: 2.5px solid var(--ink);
+      border-bottom-width: 6px;
+      border-radius: var(--radius-xl);
+      max-width: 460px;
+      width: 100%;
+      padding: 24px;
+      animation: popIn 0.2s ease;
+    }
+
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--ink);
+      color: #FFFFFF;
+      border: 2px solid #FFFFFF;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 100;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .hidden { display: none !important; }
+
+    footer {
+      position: relative;
+      z-index: 10;
+      text-align: center;
+      padding: 20px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="ambient-bg"></canvas>
+  <div id="toast">Mensaje</div>
+
+  <!-- CABECERA DE ESTUDIO -->
+  <header>
+    <div class="header-inner">
+      <button class="brand" onclick="sfx('click'); goHome()">
+        <div class="brand-emblem">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#182232" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/>
+            <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" fill="#182232"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">Geo&amp;Logic <span>Hub Games</span></div>
+          <div class="brand-tag">Interactive Puzzle Studio</div>
+        </div>
+      </button>
+
+      <div class="header-controls">
+        <select id="quick-game-select" class="quick-select" aria-label="Selector rápido de juegos" onchange="if(this.value){sfx('click');openGameIntro(this.value, false);}">
+          <option value="">🎮 Cambiar juego...</option>
+        </select>
+
+        <div class="hud-pill streak-active" id="hud-streak-pill" title="Racha de días seguidos jugando el Reto Diario">
+          <span>🔥</span>
+          <span id="hud-streak">0 días seguidos</span>
+        </div>
+
+        <div class="hud-pill" title="Puntos totales acumulados">
+          <span>⚡</span>
+          <span id="hud-xp" class="font-mono">0 pts</span>
+        </div>
+
+        <button class="hud-btn" id="btn-sound" onclick="toggleSound()" title="Activar/Silenciar sonido">
+          🔊
+        </button>
+
+        <button class="hud-btn" onclick="sfx('click'); document.getElementById('help-modal').classList.remove('hidden')" title="Cómo funciona">
+          ?
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ==================== HUB PRINCIPAL ==================== -->
+    <section id="view-hub">
+      <!-- Banner Reto Diario Único 24h -->
+      <div class="daily-hero">
+        <div>
+          <div class="daily-badges">
+            <span id="daily-status-pill" class="pill-live"><span class="pulse-dot"></span> Reto Diario Único · 24h</span>
+            <span class="pill-timer font-mono" id="daily-countdown">Siguiente en --:--:--</span>
+          </div>
+          <h1 class="daily-title" id="daily-game-title">Reto de Hoy</h1>
+          <p class="daily-desc" id="daily-game-desc">Mismas 5 rondas para todos durante 24 horas. Complétalo para mantener tu racha diaria.</p>
+        </div>
+        <div class="daily-actions" id="daily-actions-box">
+          <button class="btn-3d btn-coral" onclick="sfx('start'); playDailyChallenge()">
+            ▶ Jugar Reto Diario
+          </button>
+          <button class="btn-3d" onclick="sfx('click'); playRandomGame()">
+            🎲 Juego Libre Aleatorio
+          </button>
+        </div>
+      </div>
+
+      <!-- Filtros y Buscador -->
+      <div class="toolbar">
+        <div class="cat-tabs" id="cat-tabs">
+          <button class="cat-tab active" data-cat="all" onclick="filterCat('all', this)">Todos (24)</button>
+          <button class="cat-tab" data-cat="geo" onclick="filterCat('geo', this)">🌍 Geografía y Mapas</button>
+          <button class="cat-tab" data-cat="price" onclick="filterCat('price', this)">🏷️ Precios y Economía</button>
+          <button class="cat-tab" data-cat="data" onclick="filterCat('data', this)">📊 Tamaños y Datos</button>
+          <button class="cat-tab" data-cat="logic" onclick="filterCat('logic', this)">🧩 Lógica y Precisión</button>
+        </div>
+
+        <div class="search-wrap">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input type="text" id="search-box" placeholder="Buscar entre 24 juegos..." oninput="renderHub()">
+        </div>
+      </div>
+
+      <!-- Grid de 24 Minijuegos Libres -->
+      <div class="hub-grid" id="hub-grid"></div>
+    </section>
+
+    <!-- ==================== ESCENARIO DE PARTIDA ==================== -->
+    <section id="view-stage" class="hidden">
+      <div class="stage-card">
+        <div class="stage-topbar">
+          <div class="stage-meta">
+            <div id="st-icon" class="tile-icon" style="width:42px;height:42px;"></div>
+            <div>
+              <h2 id="st-title" style="font-size:1.12rem;">Juego</h2>
+              <div id="st-sub" style="font-size:0.74rem;font-weight:700;color:var(--ink-muted);">Mecánica</div>
+            </div>
+          </div>
+          <button class="btn-circle" onclick="sfx('click'); goHome()" title="Volver al catálogo">✕</button>
+        </div>
+
+        <!-- Intro -->
+        <div id="panel-intro" class="intro-panel">
+          <div id="in-icon" class="intro-badge-lg"></div>
+          <div>
+            <h2 id="in-title" style="font-size:1.7rem;margin-bottom:6px;">Título</h2>
+            <p id="in-desc" style="color:var(--ink-muted);max-width:460px;font-size:0.94rem;font-weight:500;">Descripción</p>
+          </div>
+          <div class="howto-card">
+            <h4>Cómo se juega · 5 rondas</h4>
+            <ul id="in-rules"></ul>
+          </div>
+          <button class="btn-3d btn-emerald" style="padding:14px 32px;font-size:1rem;" onclick="sfx('start'); startSession(session.isDaily)">
+            ▶ ¡Comenzar Partida!
+          </button>
+        </div>
+
+        <!-- Juego Activo -->
+        <div id="panel-play" class="play-panel hidden">
+          <div class="progress-strip">
+            <div class="step-bars" id="step-bars"></div>
+            <div class="xp-badge font-mono">Puntos: <span id="play-score">0</span></div>
+          </div>
+          <div id="play-arena"></div>
+        </div>
+
+        <!-- Resumen -->
+        <div id="panel-summary" class="summary-panel hidden">
+          <div style="font-size:3rem;" id="sum-trophy">🏅</div>
+          <div>
+            <div id="sum-mode-lbl" style="font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:var(--ink-muted);">Partida Completada</div>
+            <h2 id="sum-points" style="font-size:2.1rem;margin:4px 0;">450 / 500 pts</h2>
+            <p id="sum-rank" style="color:var(--ink-muted);font-weight:600;font-size:0.92rem;">¡Excelente precisión!</p>
+          </div>
+          <div id="sum-emojis" class="emoji-card">🟩🟩🟨🟩🟩</div>
+          <div id="sum-buttons" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:6px;"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL DE AYUDA DEL ESTUDIO -->
+  <div id="help-modal" class="modal-backdrop hidden" onclick="if(event.target===this)this.classList.add('hidden')">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h3 style="font-size:1.3rem;">Geo&amp;Logic Hub Games</h3>
+        <button class="btn-circle" style="width:32px;height:32px;" onclick="document.getElementById('help-modal').classList.add('hidden')">✕</button>
+      </div>
+      <ul style="padding-left:18px;font-size:0.88rem;display:flex;flex-direction:column;gap:10px;margin-bottom:18px;line-height:1.45;">
+        <li><strong>1 Reto Diario Único (24h):</strong> Cada día a medianoche aparece un desafío sincronizado con exactamente las mismas 5 rondas durante todo el día.</li>
+        <li><strong>Racha Diaria (🔥):</strong> Completa el Reto Diario cada día para sumar días consecutivos a tu racha personal.</li>
+        <li><strong>24 Minijuegos Libres Infinitos:</strong> Cada vez que entras a cualquiera de los 24 minijuegos del catálogo, se generan o barajan 5 rondas nuevas para que nunca juegues dos partidas iguales.</li>
+      </ul>
+      <button class="btn-3d btn-ink" style="width:100%;" onclick="sfx('click'); document.getElementById('help-modal').classList.add('hidden')">¡A jugar!</button>
+    </div>
+  </div>
+
+  <footer>
+    Geo&amp;Logic Hub Games · 1 Reto Diario Sincronizado + 24 Minijuegos Dinámicos
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. MOTOR DE SONIDO SINTETIZADO (WEB AUDIO API)
+    // =========================================================================
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function getAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('btn-sound').textContent = soundEnabled ? '🔊' : '🔇';
+      if (soundEnabled) sfx('click');
+    }
+
+    function sfx(type) {
+      if (!soundEnabled) return;
+      const ctx = getAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      if (type === 'click') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(260, now + 0.055);
+        gain.gain.setValueAtTime(0.13, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+        osc.start(now); osc.stop(now + 0.06);
+      } else if (type === 'tick') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(780, now);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+        osc.start(now); osc.stop(now + 0.025);
+      } else if (type === 'start') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(330, now);
+        osc.frequency.setValueAtTime(440, now + 0.07);
+        osc.frequency.setValueAtTime(660, now + 0.14);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+        osc.start(now); osc.stop(now + 0.25);
+      } else if (type === 'win') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(523.25, now);
+        osc.frequency.setValueAtTime(659.25, now + 0.08);
+        osc.frequency.setValueAtTime(783.99, now + 0.16);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+        osc.start(now); osc.stop(now + 0.32);
+      } else if (type === 'streak') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.setValueAtTime(554.37, now + 0.08);
+        osc.frequency.setValueAtTime(659.25, now + 0.16);
+        osc.frequency.setValueAtTime(880, now + 0.24);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+        osc.start(now); osc.stop(now + 0.42);
+      } else if (type === 'lose') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.linearRampToValueAtTime(145, now + 0.22);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        osc.start(now); osc.stop(now + 0.24);
+      }
+    }
+
+    // =========================================================================
+    // 2. FONDO AMBIENTAL INTERACTIVO EN HTML5 CANVAS
+    // =========================================================================
+    (function initAmbientCanvas() {
+      const canvas = document.getElementById('ambient-bg');
+      const ctx = canvas.getContext('2d');
+      let w = 0, h = 0;
+      const pointer = { x: -1000, y: -1000, active: false };
+      const ripples = [];
+
+      const nodes = Array.from({ length: 24 }, (_, i) => ({
+        x: Math.random() * 1400,
+        y: Math.random() * 900,
+        vx: (Math.random() - 0.5) * 0.32,
+        vy: (Math.random() - 0.5) * 0.32,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.005,
+        size: 14 + Math.random() * 16,
+        kind: i % 4
+      }));
+
+      function resize() {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      window.addEventListener('pointermove', (e) => {
+        pointer.x = e.clientX;
+        pointer.y = e.clientY;
+        pointer.active = true;
+      });
+
+      window.addEventListener('pointerdown', (e) => {
+        ripples.push({ x: e.clientX, y: e.clientY, r: 6, alpha: 0.25 });
+      });
+
+      function drawNode(it) {
+        ctx.save();
+        ctx.translate(it.x, it.y);
+        ctx.rotate(it.rot);
+        ctx.strokeStyle = 'rgba(24, 34, 50, 0.085)';
+        ctx.lineWidth = 1.5;
+        const s = it.size;
+
+        if (it.kind === 0) {
+          ctx.beginPath();
+          ctx.arc(0, 0, s, 0, Math.PI * 2);
+          ctx.moveTo(0, -s * 0.72);
+          ctx.lineTo(s * 0.24, 0);
+          ctx.lineTo(0, s * 0.72);
+          ctx.lineTo(-s * 0.24, 0);
+          ctx.closePath();
+          ctx.stroke();
+        } else if (it.kind === 1) {
+          ctx.beginPath();
+          ctx.arc(0, 0, s, 0, Math.PI * 2);
+          ctx.moveTo(-s, 0); ctx.lineTo(s, 0);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.ellipse(0, 0, s * 0.45, s, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (it.kind === 2) {
+          ctx.beginPath();
+          ctx.arc(0, -s * 0.25, s * 0.45, Math.PI, 0, false);
+          ctx.lineTo(0, s * 0.75);
+          ctx.closePath();
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(-s * 0.65, 0); ctx.lineTo(s * 0.65, 0);
+          ctx.moveTo(0, -s * 0.65); ctx.lineTo(0, s * 0.65);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      let t = 0;
+      function loop() {
+        t += 0.005;
+        ctx.clearRect(0, 0, w, h);
+
+        // Curvas topográficas ondulantes
+        ctx.strokeStyle = 'rgba(22, 121, 90, 0.055)';
+        ctx.lineWidth = 1.5;
+        for (let row = 0; row < 5; row++) {
+          ctx.beginPath();
+          const baseY = (h / 5) * row + 80;
+          for (let x = 0; x <= w; x += 40) {
+            const dy = Math.sin(x * 0.003 + t + row) * 24 + Math.cos(x * 0.006 - t * 0.8) * 14;
+            if (x === 0) ctx.moveTo(x, baseY + dy);
+            else ctx.lineTo(x, baseY + dy);
+          }
+          ctx.stroke();
+        }
+
+        // Nodos flotantes y líneas de conexión cercanas
+        for (let i = 0; i < nodes.length; i++) {
+          const it = nodes[i];
+          it.x += it.vx;
+          it.y += it.vy;
+          it.rot += it.vrot;
+
+          if (it.x < -50) it.x = w + 50;
+          if (it.x > w + 50) it.x = -50;
+          if (it.y < -50) it.y = h + 50;
+          if (it.y > h + 50) it.y = -50;
+
+          if (pointer.active) {
+            const dx = it.x - pointer.x;
+            const dy = it.y - pointer.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 135 && dist > 1) {
+              it.x += (dx / dist) * 0.85;
+              it.y += (dy / dist) * 0.85;
+            }
+          }
+
+          for (let j = i + 1; j < nodes.length; j++) {
+            const other = nodes[j];
+            const d = Math.hypot(it.x - other.x, it.y - other.y);
+            if (d < 165) {
+              ctx.beginPath();
+              ctx.moveTo(it.x, it.y);
+              ctx.lineTo(other.x, other.y);
+              ctx.strokeStyle = `rgba(59, 73, 223, ${(1 - d / 165) * 0.08})`;
+              ctx.lineWidth = 1.2;
+              ctx.stroke();
+            }
+          }
+
+          drawNode(it);
+        }
+
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const rp = ripples[i];
+          rp.r += 3.2;
+          rp.alpha -= 0.007;
+          if (rp.alpha <= 0) { ripples.splice(i, 1); continue; }
+          ctx.beginPath();
+          ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(224, 90, 71, ${rp.alpha})`;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    })();
+
+    // =========================================================================
+    // 3. CATÁLOGO DE 24 MINIJUEGOS INTERACTIVOS
+    // =========================================================================
+    const GAMES = [
+      {
+        id: 'extraplot',
+        title: 'Traza la Curva',
+        cat: 'data',
+        mechBadge: 'Dibujo libre',
+        mechClass: 'mech-draw',
+        desc: 'La gráfica se corta a mitad. Dibuja con tu dedo o ratón cómo continuó el dato real.',
+        rules: [
+          'Observa la evolución histórica inicial en trazo negro.',
+          'Arrastra desde el punto blanco hasta el borde derecho dibujando tu predicción.',
+          'Cuanto más se aproxime tu curva a la línea real, más puntos ganarás.'
+        ],
+        bg: '#FDECE9',
+        svg: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#182232" stroke-width="2.2"><polyline points="3 17 9 11 13 15"/><path d="M13 15 Q17 8 21 6" stroke="#E05A47" stroke-dasharray="3 2"/><circle cx="13" cy="15" r="2.2" fill="#fff"/></svg>`
+      },
+      {
+        id: 'bordivide',
+        title: 'Traza la Frontera',
+        cat: 'geo',
+        mechBadge: 'Mapa táctil',
+        mechClass: 'mech-map',
+        desc: 'Toca sobre el mapa regional para dibujar la frontera exacta entre dos países.',
+        rules: [
+          'Observa los dos países enfrentados y el relieve costero.',
+          'Toca varios puntos sobre el mapa para trazar la línea divisoria.',
+          'Pulsa "Confirmar frontera" para compararla con la frontera real.'
+        ],
+        bg: '#E5F5EF',
+        svg: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#182232" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M6 16 C10 10, 14 14, 18 7" stroke="#3B49DF"/><circle cx="6" cy="16" r="2" fill="#fff"/><circle cx="18" cy="7" r="2" fill="#fff"/></svg>`
+      },
+      {
+        id: 'piecemeal',
+        title: 'Reparto Mundial',
+        cat: 'data',
+        mechBadge: 'Rosquilla 360°',
+        mechClass: 'mech-dial',
+        desc: 'Arrastra el tirador circular de la rosquilla para adivinar el porcentaje exacto.',
+        rules: [
+          'Lee el dato demográfico o económico mundial planteado.',
+          'Arrastra el punto blanco alrededor del anillo o usa - y +.',
+          'Pulsa "Bloquear porcentaje" para revelar la proporción real.'
+        ],
+        bg: '#ECEEFE',
+        svg: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#182232" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3 A9 9 0 0 1 21 12" stroke="#3B49DF" stroke-width="3"/></svg>`
+      },
+      {
+        id: 'antipodes',
+        title: 'Antípodas: ¿Dónde Sales?',
+        cat: 'geo',
+        mechBadge: 'Globo interactivo',
+        mechClass: 'mech-map',
+        desc: 'Si cavaras un túnel recto atravesando el centro de la Tierra, ¿dónde saldrías?',
+        rules: [
+          'Fíjate en el punto de partida ("Estás aquí") en el mapamundi.',
+          'Toca directamente sobre el mapa donde crees que está su antípoda exacta.',
+          'Mediremos el error en kilómetros hasta el punto opuesto real.'
+        ],
+        bg: '#E5F5EF',
+        svg: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#182232" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><line x1="5" y1="19" x2="19" y2="5" stroke="#16795A" stroke-dasharray="2 2"/><circle cx="19" cy="5" r="2.2" fill="#E05A47"/></svg>`
+      },
+      {
+        id: 'flagpainter',
+        title: 'Pinta la Bandera',
+        cat: 'geo',
+        mechBadge: 'Lienzo interactivo',
+        mechClass: 'mech-draw',
+        desc: 'Selecciona colores de la paleta y toca cada franja para reconstruir la bandera.',
+        rules: [
+          'Elige un color de la paleta inferior.',
+          'Pulsa sobre cada sección de la bandera en blanco para pintarla.',
+          'Completa el diseño oficial del país antes de validar.'
+        ],
+        bg: '#FDECE9',
+        svg: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#182232" stroke-width="2.2"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="9" y1="4" x2="9" y2="16"/><line x1="15" y1="4" x2="15" y2="16"/><line x1="3" y1="20" x2="3" y2="4"/></svg>`
+      },
+      {
+        id: 'cityradar',
+        title: 'Radar de Ciudades',
+        cat: 'geo',
+        mechBadge: 'Pin en mapa',
+        mechClass: 'mech-map',
+        desc: 'Ubica capitales y grandes ciudades tocando directamente sobre el mapamundi.',
+        rules: [
+          'Lee el nombre de la ciudad objetivo.',
+          'Coloca tu marcador tocando el punto exacto en el mapa.',
+          'Gana hasta 100 puntos según los kilómetros de proximidad.'
+        ],
+        bg: '#E5F5EF',
+        svg: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#182232" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1" fill="#E05A47"/></svg>`
+      },
+      {
+        id: 'pulsechrono',
+        title: 'Crono de Precisión',
+        cat: 'logic',
+        mechBadge: 'Pulso táctil',
+        mechClass: 'mech-logic',
+        desc: 'Detén el radar en movimiento exactamente sobre el valor objetivo indicado.',
+        rules: [
+          'Observa la escala numérica y el valor objetivo marcado.',
+          'Pulsa "¡DETENER AHORA!" en el instante exacto en que la aguja pase por la meta.',
+          'Cuanto más cerca te detengas, mayor puntuación.'
+        ],
+        bg: '#FEF3E6',
+        svg: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#182232" stroke-width="2.2"><circle cx="12" cy="13" r="8"/><line x1="12" y1="13" x2="16" y2="9" stroke="#E05A47"/><line x1="9" y1="2" x2="15" y2="2"/></svg>`
+      },
+      {
+        id: 'flagzoom',
+        title: 'Fragmentos de Bandera',
+        cat: 'geo',
+        mechBadge: 'Zoom progresivo',
+        mechClass: 'mech-logic',
+        desc: 'Identifica el país observando solo un recorte ampliado de su bandera.',
+        rules: [
+          'Empiezas con un zoom 3x sobre una esquina o detalle de la bandera.',
+          'Si fallas el primer intento, el zoom se aleja para darte más contexto.',
+          'Acierta a la primera para conseguir los 100 puntos.'
+        ],
+        bg: '#FEF3E6',
+        svg: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#182232" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/><rect x="8" y="9" width="6" height="4" fill="#E05A47"/></svg>`
+      },
+      {
+        id: 'auctions',
+        title: 'Subasta Real',
+        cat: 'price',
+        mechBadge: 'Deslizador puja',
+        mechClass: 'mech-dial',
+        desc: 'Ajusta el deslizador para adivinar el precio de remate en subastas reales.',
+        rules: [
+          'Analiza la pieza histórica, deportiva o tecnológica subastada.',
+          'Desliza el control hasta tu estimación de precio.',
+          'Cuanto menor sea el margen de error, más puntos sumas.'
+        ],
+        bg: '#ECEEFE',
+        svg: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#182232" stroke-width="2.2"><path d="m14 13-7.5 7.5a2.1 2.1 0 1 1-3-3L11 10"/><path d="m16 16 6-6"/><path d="m8 8 6-6"/><path d="m9 7 8 8"/></svg>`
+      },
+      {
+        id: 'basketprice',
+        title: 'Cesta Global',
+        cat: 'price',
+        mechBadge: 'Dial de precio',
+        mechClass: 'mech-dial',
+        desc: 'Calcula cuánto cuesta un producto cotidiano en distintas ciudades del mundo.',
+        rules: [
+          'Observa el producto y la ciudad donde se compra.',
+          'Ajusta el deslizador de euros hasta el coste medio real.',
+          'Compara el nivel de vida entre metrópolis.'
+        ],
+        bg: '#ECEEFE',
+        svg: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#182232" stroke-width="2.2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>`
+      },
+      {
+        id: 'silhouettes',
+        title: 'Siluetas Giradas',
+        cat: 'geo',
+        mechBadge: 'Rotación 360°',
+        mechClass: 'mech-dial',
+        desc: 'El contorno del país está rotado. Gíralo con el dial para orientarlo y adivinar cuál es.',
+        rules: [
+          'Usa el control deslizante para rotar la silueta del país hasta orientarla al norte.',
+          'Selecciona el nombre correcto entre las opciones.',
+          'Incluye pista opcional de continente.'
+        ],
+        bg: '#ECEEFE',
+        svg: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#182232" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-3-6.7"/><polyline points="21 3 21 9 15 9"/></svg>`
+      },
+      {
+        id: 'ordersorter',
+        title: 'Ordena el Ranking',
+        cat: 'logic',
+        mechBadge: 'Intercambio táctil',
+        mechClass: 'mech-logic',
+        desc: 'Intercambia las fichas hasta ordenar los 4 elementos de menor a mayor.',
+        rules: [
+          'Toca una ficha y luego otra para intercambiar sus posiciones.',
+          'Ordénalas estrictamente de MENOR (arriba) a MAYOR (abajo).',
+          'Pulsa "Comprobar orden" cuando estés listo.'
+        ],
+        bg: '#FEF3E6',
+        svg: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#182232" stroke-width="2.2"><line x1="6" y1="20" x2="6" y2="14"/><line x1="12" y1="20" x2="12" y2="9"/><line x1="18" y1="20" x2="18" y2="4"/></svg>`
+      },
+      {
+        id: 'timeline',
+        title: 'Línea del Tiempo',
+        cat: 'logic',
+        mechBadge: 'Selector histórico',
+        mechClass: 'mech-dial',
+        desc: 'Desliza el cursor sobre la línea temporal hasta clavar el año exacto del hito.',
+        rules: [
+          'Lee el acontecimiento histórico, científico o cultural.',
+          'Desliza el indicador hasta el año exacto.',
+          'Clavar el año exacto otorga los 100 puntos máximos.'
+        ],
+        bg: '#ECEEFE',
+        svg: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#182232" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>`
+      },
+      {
+        id: 'biggersize',
+        title: '¿Qué es Más Grande?',
+        cat: 'data',
+        mechBadge: 'Duelo de escala',
+        mechClass: 'mech-logic',
+        desc: 'Compara territorios, islas y construcciones y elige cuál ocupa mayor superficie.',
+        rules: [
+          'Se enfrentan dos elementos geográficos o arquitectónicos.',
+          'Toca el que tenga mayor extensión en km².',
+          'Visualiza la barra proporcional tras responder.'
+        ],
+        bg: '#FEF3E6',
+        svg: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#182232" stroke-width="2.2"><rect x="3" y="10" width="7" height="10" rx="1.5"/><rect x="13" y="4" width="8" height="16" rx="1.5"/></svg>`
+      },
+      {
+        id: 'capitalsmap',
+        title: 'Capitales al Límite',
+        cat: 'geo',
+        mechBadge: 'Trampa urbana',
+        mechClass: 'mech-logic',
+        desc: 'No te dejes engañar por la ciudad más poblada y elige la capital oficial.',
+        rules: [
+          'Lee el país y su pista geográfica.',
+          'Descarta las metrópolis famosas que no son capital.',
+          'Acierta la capital administrativa real.'
+        ],
+        bg: '#FEF3E6',
+        svg: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#182232" stroke-width="2.2"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><rect x="10" y="13" width="4" height="8"/></svg>`
+      },
+      {
+        id: 'fakeflags',
+        title: 'El Impostor de Banderas',
+        cat: 'geo',
+        mechBadge: 'Detector visual',
+        mechClass: 'mech-logic',
+        desc: 'Observa 4 versiones casi idénticas: tres tienen un fallo y solo una es oficial.',
+        rules: [
+          'Analiza con detalle los colores y orientación de cada bandera.',
+          'Toca la única bandera 100% auténtica.',
+          'Entrena tu memoria fotográfica.'
+        ],
+        bg: '#FEF3E6',
+        svg: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#182232" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>`
+      },
+      {
+        id: 'gdpsplit',
+        title: 'Potencias y PIB',
+        cat: 'price',
+        mechBadge: 'Comparador PIB',
+        mechClass: 'mech-logic',
+        desc: 'Compara el Producto Interior Bruto nominal de grandes economías mundiales.',
+        rules: [
+          'Enfrenta dos economías nacionales.',
+          'Selecciona cuál genera mayor riqueza anual.',
+          'Descubre datos macroeconómicos reales.'
+        ],
+        bg: '#FEF3E6',
+        svg: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#182232" stroke-width="2.2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>`
+      },
+      {
+        id: 'altitudes',
+        title: 'Alturas y Abismos',
+        cat: 'data',
+        mechBadge: 'Cota vertical',
+        mechClass: 'mech-dial',
+        desc: 'Ajusta el marcador vertical para medir picos, fosas oceánicas y rascacielos.',
+        rules: [
+          'Lee el punto extremo del planeta indicado.',
+          'Mueve el deslizador de metros hasta la altitud o profundidad real.',
+          'Gana puntos según tu precisión vertical.'
+        ],
+        bg: '#ECEEFE',
+        svg: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#182232" stroke-width="2.2"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>`
+      },
+      {
+        id: 'languages',
+        title: 'Idiomas del Mundo',
+        cat: 'geo',
+        mechBadge: 'Descifrado',
+        mechClass: 'mech-logic',
+        desc: 'Lee una expresión cotidiana en su escritura original e identifica su país.',
+        rules: [
+          'Observa la frase, su alfabeto y su traducción.',
+          'Deduce la familia lingüística.',
+          'Elige el país donde se habla oficialmente.'
+        ],
+        bg: '#FEF3E6',
+        svg: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#182232" stroke-width="2.2"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>`
+      },
+      {
+        id: 'density',
+        title: 'Densidad Demográfica',
+        cat: 'data',
+        mechBadge: 'Escala hab/km²',
+        mechClass: 'mech-logic',
+        desc: 'Compara dónde vive más gente concentrada por kilómetro cuadrado.',
+        rules: [
+          'Compara dos países o ciudades-estado.',
+          'Elige cuál tiene mayor o menor densidad según la pregunta.',
+          'Visualiza los habitantes por km².'
+        ],
+        bg: '#FEF3E6',
+        svg: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#182232" stroke-width="2.2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>`
+      },
+      {
+        id: 'bordersweb',
+        title: 'Fronteras Vecinas',
+        cat: 'geo',
+        mechBadge: 'Deducción mapa',
+        mechClass: 'mech-logic',
+        desc: 'Identifica el país oculto a partir de la lista completa de sus vecinos terrestres.',
+        rules: [
+          'Revisa todos los países con los que comparte frontera.',
+          'Ubica mentalmente el hueco en el mapa.',
+          'Selecciona el país misterioso.'
+        ],
+        bg: '#FEF3E6',
+        svg: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#182232" stroke-width="2.2"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"/></svg>`
+      },
+      {
+        id: 'currencies',
+        title: 'Divisas y Símbolos',
+        cat: 'price',
+        mechBadge: 'Economía global',
+        mechClass: 'mech-logic',
+        desc: 'Relaciona cada moneda oficial, su código ISO y símbolo con su país.',
+        rules: [
+          'Observa el nombre de la divisa y su código de tres letras.',
+          'Elige el país donde es moneda de curso legal.',
+          'Descubre el origen de cada moneda.'
+        ],
+        bg: '#FEF3E6',
+        svg: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#182232" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M14.8 9A2 2 0 0 0 13 8h-2a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4h-2a2 2 0 0 1-1.8-1"/><path d="M12 6v2m0 8v2"/></svg>`
+      },
+      {
+        id: 'latitudes',
+        title: 'Paralelos y Latitud',
+        cat: 'geo',
+        mechBadge: 'Paralelo móvil',
+        mechClass: 'mech-map',
+        desc: 'Arrastra la línea del paralelo sobre el mapamundi hasta la latitud de la ciudad.',
+        rules: [
+          'Lee el nombre de la ciudad mundial.',
+          'Arrastra la línea horizontal roja sobre el mapa hasta su latitud norte o sur.',
+          'Comprueba cuántos grados te acercaste.'
+        ],
+        bg: '#E5F5EF',
+        svg: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#182232" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><line x1="2" y1="9" x2="22" y2="9" stroke="#E05A47" stroke-width="2.5"/></svg>`
+      },
+      {
+        id: 'whatfirst',
+        title: 'Cronología Inversa',
+        cat: 'logic',
+        mechBadge: 'Duelo temporal',
+        mechClass: 'mech-logic',
+        desc: 'Compara dos inventos o sucesos históricos y decide cuál ocurrió primero.',
+        rules: [
+          'Lee con atención ambos acontecimientos.',
+          'Toca el que sucedió antes en la historia.',
+          'Se revelarán los años exactos.'
+        ],
+        bg: '#FEF3E6',
+        svg: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#182232" stroke-width="2.2"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg>`
+      }
+    ];
+
+    // =========================================================================
+    // 4. BANCOS DE DATOS AMPLIADOS Y GENERADORES PROCEDIMENTALES
+    // =========================================================================
+
+    const DB_EXTRAPLOT = [
+      { title: 'Horas de tiempo libre al día según la edad', unit: 'horas/día', xLabels: ['18 años', '35 años', '55 años', '75 años'], minY: 2, maxY: 9, known: [5.4, 4.9, 4.2, 3.8, 3.6], target: [4.1, 4.8, 5.6, 6.4, 6.9], fact: 'A partir de los 36 años el tiempo libre vuelve a subir tras la jubilación.' },
+      { title: 'Usuarios globales de Internet (2000 – 2024)', unit: 'millones', xLabels: ['2000', '2008', '2016', '2024'], minY: 0, maxY: 6000, known: [413, 910, 1560, 2280, 3185], target: [3650, 4150, 4650, 5100, 5450], fact: 'Más de 5.450 millones de personas estaban conectadas en 2024.' },
+      { title: 'Electricidad solar y eólica mundial (%)', unit: '% del total', xLabels: ['2005', '2011', '2018', '2024'], minY: 0, maxY: 20, known: [0.6, 1.1, 2.2, 3.8, 5.4], target: [7.2, 9.1, 10.8, 12.6, 14.8], fact: 'Superó el 14% de la generación eléctrica mundial en 2024.' },
+      { title: 'Población total de Japón (1985 – 2024)', unit: 'millones', xLabels: ['1985', '2000', '2012', '2024'], minY: 115, maxY: 132, known: [121.0, 123.5, 125.5, 126.9, 128.0], target: [127.6, 127.0, 126.2, 125.1, 123.8], fact: 'Tras alcanzar su pico en 2010, inició un descenso continuo.' },
+      { title: 'Esperanza de vida media mundial (1960 – 2023)', unit: 'años', xLabels: ['1960', '1980', '2000', '2023'], minY: 45, maxY: 80, known: [50.8, 55.2, 60.4, 63.8, 66.5], target: [68.4, 70.6, 72.5, 71.4, 73.2], fact: 'Subió de 50 a 73 años en seis décadas.' },
+      { title: 'Población total de España (1970 – 2024)', unit: 'millones', xLabels: ['1970', '1990', '2008', '2024'], minY: 32, maxY: 52, known: [33.8, 36.2, 38.8, 40.5, 43.2], target: [45.9, 46.7, 46.5, 47.4, 48.6], fact: 'España superó los 48,6 millones de habitantes en 2024.' },
+      { title: 'Récord mundial de 100m lisos masculino (seg)', unit: 'segundos', xLabels: ['1912', '1960', '1988', '2009'], minY: 9.4, maxY: 10.8, known: [10.6, 10.4, 10.2, 10.06, 9.95], target: [9.93, 9.86, 9.79, 9.72, 9.58], fact: 'Usain Bolt dejó la plusmarca en 9,58s en Berlín 2009.' },
+      { title: 'Precio histórico del Bitcoin en USD (2015 – 2024)', unit: 'miles $', xLabels: ['2015', '2018', '2021', '2024'], minY: 0, maxY: 105, known: [0.4, 1.0, 14.0, 3.8, 9.5], target: [29.0, 47.0, 16.5, 42.0, 96.0], fact: 'Marcó ciclos fuertes hasta rozar los 100.000 $ a finales de 2024.' },
+      { title: 'Porcentaje de población mundial que sabe leer', unit: '% alfabetizada', xLabels: ['1820', '1900', '1960', '2023'], minY: 10, maxY: 95, known: [12, 18, 21, 29, 36], target: [42, 56, 70, 81, 87], fact: 'En dos siglos pasó del 12% al 87% de la población adulta mundial.' },
+      { title: 'Coste por gigabyte de almacenamiento SSD ($)', unit: '$/GB', xLabels: ['2008', '2012', '2016', '2024'], minY: 0, maxY: 20, known: [18.0, 11.5, 6.2, 2.8, 1.4], target: [0.85, 0.45, 0.25, 0.12, 0.06], fact: 'El coste por GB cayó más de un 99% en quince años.' }
+    ];
+
+    const DB_BORDIVIDE = [
+      { pair: 'España 🇪🇸  |  Portugal 🇵🇹', landA: 'M15,15 L145,15 L132,75 L118,125 L125,185 L15,185 Z', landB: 'M145,15 L305,15 L305,185 L125,185 L118,125 L132,75 Z', start: [145, 15], realPts: [[145, 15], [138, 45], [132, 75], [122, 105], [118, 125], [122, 155], [125, 185]], fact: 'La Raya mide 1.214 km, una de las fronteras más antiguas de Europa.' },
+      { pair: 'Noruega 🇳🇴  |  Suecia 🇸🇪', landA: 'M30,15 L175,15 L155,70 L130,120 L110,185 L30,185 Z', landB: 'M175,15 L290,15 L290,185 L110,185 L130,120 L155,70 Z', start: [175, 15], realPts: [[175, 15], [164, 44], [155, 70], [142, 95], [130, 120], [119, 152], [110, 185]], fact: 'Con 1.630 km a lo largo de los Alpes Escandinavos, es la más larga de Europa.' },
+      { pair: 'EE. UU. 🇺🇸  |  México 🇲🇽', landA: 'M15,15 L305,15 L305,135 L235,132 L185,95 L115,82 L15,75 Z', landB: 'M15,75 L115,82 L185,95 L235,132 L305,135 L305,185 L15,185 Z', start: [15, 75], realPts: [[15, 75], [65, 78], [115, 82], [155, 88], [185, 95], [235, 132], [305, 135]], fact: 'Sigue el curso del río Bravo hasta el Golfo de México.' },
+      { pair: 'Chile 🇨🇱  |  Argentina 🇦🇷', landA: 'M60,15 L125,15 L118,70 L112,125 L105,185 L55,185 Z', landB: 'M125,15 L285,15 L285,185 L105,185 L112,125 L118,70 Z', start: [125, 15], realPts: [[125, 15], [121, 45], [118, 70], [115, 98], [112, 125], [108, 155], [105, 185]], fact: 'Discurre a lo largo de los Andes durante más de 5.150 km.' },
+      { pair: 'Grecia 🇬🇷  |  Turquía 🇹🇷', landA: 'M15,25 L165,25 L158,68 L142,105 L148,145 L15,145 Z', landB: 'M165,25 L305,25 L305,175 L148,145 L142,105 L158,68 Z', start: [165, 25], realPts: [[165, 25], [161, 48], [158, 68], [148, 88], [142, 105], [145, 125], [148, 145]], fact: 'El río Evros marca la mayor parte de la frontera terrestre en Tracia.' },
+      { pair: 'Francia 🇫🇷  |  Alemania 🇩🇪', landA: 'M20,15 L165,15 L155,75 L148,130 L162,185 L20,185 Z', landB: 'M165,15 L300,15 L300,185 L162,185 L148,130 L155,75 Z', start: [165, 15], realPts: [[165, 15], [160, 45], [155, 75], [151, 102], [148, 130], [155, 158], [162, 185]], fact: 'El río Rin forma gran parte de la frontera natural entre ambos países.' },
+      { pair: 'India 🇮🇳  |  Pakistán 🇵🇰', landA: 'M165,15 L305,15 L305,185 L95,185 L125,120 L150,65 Z', landB: 'M15,15 L165,15 L150,65 L125,120 L95,185 L15,185 Z', start: [165, 15], realPts: [[165, 15], [157, 40], [150, 65], [137, 92], [125, 120], [110, 152], [95, 185]], fact: 'La línea Radcliffe de 3.323 km atraviesa el desierto del Thar y el Punyab.' },
+      { pair: 'Brasil 🇧🇷  |  Uruguay 🇺🇾', landA: 'M15,15 L305,15 L305,130 L215,112 L135,125 L15,105 Z', landB: 'M15,105 L135,125 L215,112 L305,130 L305,185 L15,185 Z', start: [15, 105], realPts: [[15, 105], [75, 115], [135, 125], [175, 118], [215, 112], [260, 121], [305, 130]], fact: 'Incluye la famosa frontera urbana binacional de Rivera y Santana do Livramento.' }
+    ];
+
+    const DB_PIECEMEAL = [
+      { q: '¿Qué porcentaje de la población mundial vive en el hemisferio norte?', sub: 'Reparto demográfico global Norte vs. Sur', labelA: 'Hemisferio Norte', labelB: 'Hemisferio Sur', real: 87, fact: 'El 87% de la humanidad vive al norte del Ecuador.' },
+      { q: '¿Qué porcentaje de la humanidad pone su apellido ANTES del nombre?', sub: 'Ej. China, Japón, Corea, Hungría', labelA: 'Apellido primero', labelB: 'Nombre primero', real: 24, fact: 'Más de 1.900 millones de personas usan el apellido primero.' },
+      { q: '¿Qué porcentaje de la Tierra está cubierto por océanos?', sub: 'Agua marina vs. Tierra emergida', labelA: 'Océanos y mares', labelB: 'Continentes e islas', real: 71, fact: 'El 71% de la superficie terrestre es agua salada.' },
+      { q: '¿Qué porcentaje de la población mundial es zurda?', sub: 'Lateralidad humana global', labelA: 'Personas zurdas', labelB: 'Personas diestras', real: 10, fact: 'Alrededor del 10% de la población mundial es zurda.' },
+      { q: '¿Qué porcentaje de la población mundial vive en ciudades?', sub: 'Tasa de urbanización global (ONU)', labelA: 'Población urbana', labelB: 'Población rural', real: 57, fact: 'El 57% de la población mundial reside ya en áreas urbanas.' },
+      { q: '¿Qué porcentaje del agua de la Tierra es agua dulce?', sub: 'Ríos, lagos, glaciares y acuíferos', labelA: 'Agua dulce total', labelB: 'Agua salada', real: 3, fact: 'Solo el 2,5% - 3% del agua del planeta es dulce (y la mayoría está congelada).' },
+      { q: '¿Qué porcentaje del oxígeno atmosférico terrestre es nitrógeno?', sub: 'Composición del aire que respiramos', labelA: 'Nitrógeno (N₂)', labelB: 'Oxígeno y otros', real: 78, fact: 'La atmósfera terrestre contiene un 78% de nitrógeno y un 21% de oxígeno.' },
+      { q: '¿Qué porcentaje de la población mundial vive en Asia?', sub: 'Peso demográfico del continente asiático', labelA: 'Población en Asia', labelB: 'Resto del mundo', real: 59, fact: 'Casi 6 de cada 10 seres humanos viven en Asia.' },
+      { q: '¿Qué porcentaje de países conduce por la izquierda?', sub: 'Por población mundial que circula por la izquierda', labelA: 'Por la izquierda', labelB: 'Por la derecha', real: 34, fact: 'Aproximadamente un tercio de la población mundial (India, Japón, R. Unido...) conduce por la izquierda.' },
+      { q: '¿Qué porcentaje de la superficie terrestre está cubierta de bosques?', sub: 'Masa forestal global (FAO)', labelA: 'Bosques y selvas', labelB: 'Otros terrenos', real: 31, fact: 'Los bosques cubren alrededor del 31% de la superficie emergida.' }
+    ];
+
+    const DB_ANTIPODES = [
+      { name: 'Madrid (España)', hint: '40.4° N, 3.7° O → Sale cerca de Nueva Zelanda', x: 176.3, y: 49.6 },
+      { name: 'Buenos Aires (Argentina)', hint: '34.6° S, 58.4° O → Sale en el este de China', x: 121.6, y: 124.6 },
+      { name: 'Auckland (Nueva Zelanda)', hint: '36.8° S, 174.7° E → Sale cerca del sur de España', x: 354.7, y: 126.8 },
+      { name: 'Bogotá (Colombia)', hint: '4.7° N, 74.1° O → Sale en Indonesia (Sumatra)', x: 105.9, y: 85.3 },
+      { name: 'Tokio (Japón)', hint: '35.7° N, 139.7° E → Sale en el Atlántico frente a Uruguay', x: 319.7, y: 54.3 },
+      { name: 'Lima (Perú)', hint: '12.0° S, 77.0° O → Sale en Camboya / Tailandia', x: 103.0, y: 102.0 },
+      { name: 'Santiago (Chile)', hint: '33.4° S, 70.6° O → Sale en el norte de China (Xi’an)', x: 109.4, y: 123.4 },
+      { name: 'Pekín (China)', hint: '39.9° N, 116.4° E → Sale en Argentina (Río Negro)', x: 296.4, y: 50.1 },
+      { name: 'Honolulú (Hawái)', hint: '21.3° N, 157.8° O → Sale en Botsuana (África Austral)', x: 22.2, y: 68.7 },
+      { name: 'Taipei (Taiwán)', hint: '25.0° N, 121.5° E → Sale en Paraguay (Asunción)', x: 301.5, y: 65.0 }
+    ];
+
+    const DB_FLAGPAINTER = [
+      { country: 'Francia', dir: 'v', palette: ['#002395', '#FFFFFF', '#ED2939', '#FFCE00', '#169B62'], target: ['#002395', '#FFFFFF', '#ED2939'] },
+      { country: 'Alemania', dir: 'h', palette: ['#000000', '#DD0000', '#FFCE00', '#FFFFFF', '#0055A4'], target: ['#000000', '#DD0000', '#FFCE00'] },
+      { country: 'Italia', dir: 'v', palette: ['#009246', '#FFFFFF', '#CE2B37', '#FF883E', '#002395'], target: ['#009246', '#FFFFFF', '#CE2B37'] },
+      { country: 'Irlanda', dir: 'v', palette: ['#169B62', '#FFFFFF', '#FF883E', '#CE2B37', '#FFD700'], target: ['#169B62', '#FFFFFF', '#FF883E'] },
+      { country: 'Países Bajos', dir: 'h', palette: ['#AE1C28', '#FFFFFF', '#21468B', '#000000', '#FFCE00'], target: ['#AE1C28', '#FFFFFF', '#21468B'] },
+      { country: 'Bélgica', dir: 'v', palette: ['#000000', '#FDDA24', '#EF3340', '#FFFFFF', '#0055A4'], target: ['#000000', '#FDDA24', '#EF3340'] },
+      { country: 'Rumanía', dir: 'v', palette: ['#002B7F', '#FCD116', '#CE1126', '#169B62', '#FFFFFF'], target: ['#002B7F', '#FCD116', '#CE1126'] },
+      { country: 'Austria', dir: 'h', palette: ['#ED2939', '#FFFFFF', '#000000', '#FFCE00', '#0055A4'], target: ['#ED2939', '#FFFFFF', '#ED2939'] },
+      { country: 'Hungría', dir: 'h', palette: ['#CE2939', '#FFFFFF', '#477050', '#FFCE00', '#002B7F'], target: ['#CE2939', '#FFFFFF', '#477050'] },
+      { country: 'Estonia', dir: 'h', palette: ['#0072CE', '#000000', '#FFFFFF', '#DD0000', '#FFCE00'], target: ['#0072CE', '#000000', '#FFFFFF'] },
+      { country: 'Lituania', dir: 'h', palette: ['#FDB913', '#006A44', '#C1272D', '#FFFFFF', '#002B7F'], target: ['#FDB913', '#006A44', '#C1272D'] },
+      { country: 'Nigeria', dir: 'v', palette: ['#008751', '#FFFFFF', '#000000', '#FCD116', '#CE1126'], target: ['#008751', '#FFFFFF', '#008751'] },
+      { country: 'Perú', dir: 'v', palette: ['#D91023', '#FFFFFF', '#002B7F', '#FCD116', '#008751'], target: ['#D91023', '#FFFFFF', '#D91023'] },
+      { country: 'Bulgaria', dir: 'h', palette: ['#FFFFFF', '#00966E', '#D62612', '#002B7F', '#FFCE00'], target: ['#FFFFFF', '#00966E', '#D62612'] }
+    ];
+
+    const DB_CITYRADAR = [
+      { city: 'El Cairo (Egipto)', x: 211.2, y: 60.0 },
+      { city: 'Tokio (Japón)', x: 319.7, y: 54.3 },
+      { city: 'Nueva York (EE. UU.)', x: 106.0, y: 49.3 },
+      { city: 'Sídney (Australia)', x: 331.2, y: 123.9 },
+      { city: 'Río de Janeiro (Brasil)', x: 136.8, y: 112.9 },
+      { city: 'Reikiavik (Islandia)', x: 158.1, y: 25.9 },
+      { city: 'Moscú (Rusia)', x: 217.6, y: 34.2 },
+      { city: 'Ciudad del Cabo (Sudáfrica)', x: 198.4, y: 123.9 },
+      { city: 'Bombay / Mumbai (India)', x: 252.8, y: 71.0 },
+      { city: 'Ciudad de México (México)', x: 80.9, y: 70.6 },
+      { city: 'Londres (Reino Unido)', x: 179.9, y: 38.5 },
+      { city: 'Singapur', x: 283.8, y: 88.7 },
+      { city: 'Lima (Perú)', x: 103.0, y: 102.0 },
+      { city: 'Seúl (Corea del Sur)', x: 307.0, y: 52.4 }
+    ];
+
+    const DB_PULSECHRONO = [
+      { title: 'Velocidad del sonido en el aire (a 20°C)', unit: 'm/s', min: 100, max: 600, target: 343 },
+      { title: 'Temperatura de ebullición del agua a nivel del mar', unit: '°C', min: 40, max: 140, target: 100 },
+      { title: 'Distancia media Tierra – Luna', unit: 'miles km', min: 150, max: 600, target: 384 },
+      { title: 'Altura del Monte Everest sobre el mar', unit: 'metros', min: 5000, max: 11000, target: 8849 },
+      { title: 'Longitud de un maratón olímpico oficial', unit: 'km', min: 20, max: 60, target: 42.2 },
+      { title: 'Número de países miembros de la ONU', unit: 'países', min: 120, max: 240, target: 193 },
+      { title: 'Año de llegada del ser humano a la Luna', unit: 'año', min: 1940, max: 2000, target: 1969 },
+      { title: 'Temperatura superficial media del Sol', unit: '°C', min: 2000, max: 9000, target: 5500 },
+      { title: 'Duración de una vuelta de la Tierra alrededor del Sol', unit: 'días', min: 300, max: 420, target: 365 },
+      { title: 'Número de huesos del esqueleto humano adulto', unit: 'huesos', min: 140, max: 280, target: 206 }
+    ];
+
+    const DB_FLAGZOOM = [
+      { country: 'Japón', options: ['Japón', 'Corea del Sur', 'Palaos', 'Bangladés'], hint: 'Asia Oriental', zoom: '95 60 75 50', svg: `<rect width="300" height="200" fill="#fff"/><circle cx="150" cy="100" r="58" fill="#BC002D"/>` },
+      { country: 'Suecia', options: ['Suecia', 'Finlandia', 'Ucrania', 'Noruega'], hint: 'Escandinavia', zoom: '68 65 75 50', svg: `<rect width="300" height="200" fill="#006AA7"/><rect x="85" y="0" width="36" height="200" fill="#FECC02"/><rect x="0" y="82" width="300" height="36" fill="#FECC02"/>` },
+      { country: 'Brasil', options: ['Brasil', 'Jamaica', 'Nigeria', 'Sudáfrica'], hint: 'América del Sur', zoom: '115 70 75 50', svg: `<rect width="300" height="200" fill="#009739"/><polygon points="150,20 275,100 150,180 25,100" fill="#FEDD00"/><circle cx="150" cy="100" r="46" fill="#012169"/><path d="M105 92 Q150 112 195 96" stroke="#fff" stroke-width="7" fill="none"/>` },
+      { country: 'Suiza', options: ['Suiza', 'Dinamarca', 'Austria', 'Tonga'], hint: 'Europa Central', zoom: '110 60 80 54', svg: `<rect width="300" height="200" fill="#DA291C"/><rect x="132" y="45" width="36" height="110" fill="#fff"/><rect x="95" y="82" width="110" height="36" fill="#fff"/>` },
+      { country: 'Canadá', options: ['Canadá', 'Perú', 'Polonia', 'Indonesia'], hint: 'Norteamérica', zoom: '115 55 75 50', svg: `<rect width="300" height="200" fill="#D80621"/><rect x="75" y="0" width="150" height="200" fill="#fff"/><path d="M150 42 L158 72 L182 65 L170 92 L192 102 L162 118 L166 136 L150 132 L150 162 L146 162 L146 132 L130 136 L134 118 L104 102 L126 92 L114 65 L138 72 Z" fill="#D80621"/>` },
+      { country: 'Grecia', options: ['Grecia', 'Uruguay', 'Argentina', 'Israel'], hint: 'Mediterráneo Oriental', zoom: '15 15 85 56', svg: `<rect width="300" height="200" fill="#0D5EAF"/><rect y="22" width="300" height="22" fill="#fff"/><rect y="66" width="300" height="22" fill="#fff"/><rect y="110" width="300" height="22" fill="#fff"/><rect y="154" width="300" height="22" fill="#fff"/><rect width="110" height="110" fill="#0D5EAF"/><rect x="44" width="22" height="110" fill="#fff"/><rect y="44" width="110" height="22" fill="#fff"/>` },
+      { country: 'Noruega', options: ['Noruega', 'Islandia', 'Dinamarca', 'Reino Unido'], hint: 'Europa del Norte', zoom: '65 65 80 54', svg: `<rect width="300" height="200" fill="#BA0C2F"/><rect x="78" width="44" height="200" fill="#fff"/><rect y="78" width="300" height="44" fill="#fff"/><rect x="89" width="22" height="200" fill="#00205B"/><rect y="89" width="300" height="22" fill="#00205B"/>` },
+      { country: 'Chile', options: ['Chile', 'Cuba', 'Puerto Rico', 'Liberia'], hint: 'Cono Sur', zoom: '10 10 85 56', svg: `<rect width="300" height="100" fill="#fff"/><rect y="100" width="300" height="100" fill="#D52B1E"/><rect width="100" height="100" fill="#0039A6"/><polygon points="50,24 57,44 78,44 61,56 67,76 50,64 33,76 39,56 22,44 43,44" fill="#fff"/>` },
+      { country: 'Jamaica', options: ['Jamaica', 'Sudáfrica', 'Tanzania', 'Guyana'], hint: 'Caribe', zoom: '95 65 95 60', svg: `<rect width="300" height="200" fill="#009B3A"/><polygon points="0,0 150,100 0,200" fill="#000"/><polygon points="300,0 150,100 300,200" fill="#000"/><path d="M0,0 L300,200 M300,0 L0,200" stroke="#FED100" stroke-width="26"/>` },
+      { country: 'Bangladés', options: ['Bangladés', 'Japón', 'Palaos', 'Brasil'], hint: 'Asia del Sur', zoom: '90 60 85 56', svg: `<rect width="300" height="200" fill="#006A4E"/><circle cx="135" cy="100" r="56" fill="#F42A41"/>` }
+    ];
+
+    const DB_AUCTIONS = [
+      { item: 'Primer iPhone (2007) precintado de fábrica (4 GB)', cat: 'Tecnología · LCG Auctions', real: 190000, min: 15000, max: 250000, step: 5000, unit: ' €' },
+      { item: 'Camiseta "La Mano de Dios" de Maradona (1986)', cat: 'Deporte · Sotheby’s Londres', real: 8800000, min: 1000000, max: 12000000, step: 200000, unit: ' €' },
+      { item: 'Carta Pokémon "Pikachu Illustrator" (PSA 10)', cat: 'Coleccionismo · Récord Mundial', real: 4900000, min: 500000, max: 7000000, step: 100000, unit: ' €' },
+      { item: 'Reloj Rolex Daytona personal de Paul Newman', cat: 'Alta Relojería · Phillips NY', real: 15500000, min: 2000000, max: 20000000, step: 500000, unit: ' €' },
+      { item: 'Fósil completo de T-Rex "Stan" (67M años)', cat: 'Historia Natural · Christie’s', real: 27500000, min: 5000000, max: 35000000, step: 500000, unit: ' €' },
+      { item: 'Cartucho sellado Super Mario 64 (1996)', cat: 'Videojuegos · Heritage Auctions', real: 1450000, min: 100000, max: 2200000, step: 50000, unit: ' €' },
+      { item: 'Zapatillas Air Jordan 13 "The Last Dance" (1998)', cat: 'Deporte · Sotheby’s', real: 2050000, min: 200000, max: 3200000, step: 50000, unit: ' €' },
+      { item: 'Ordenador Apple-1 funcional firmado por Wozniak', cat: 'Informática Histórica · RR Auction', real: 460000, min: 50000, max: 800000, step: 10000, unit: ' €' },
+      { item: 'Primera edición de "Harry Potter y la piedra filosofal" (1997)', cat: 'Libros Raros · Heritage', real: 425000, min: 30000, max: 650000, step: 15000, unit: ' €' },
+      { item: 'Ferrari 250 GTO de 1962 (Subasta récord)', cat: 'Automovilismo · RM Sotheby’s', real: 48000000, min: 10000000, max: 60000000, step: 1000000, unit: ' €' }
+    ];
+
+    const DB_BASKET = [
+      { item: 'Capuchino en cafetería estándar', cat: 'Zúrich (Suiza)', real: 6.2, min: 1, max: 12, step: 0.2, unit: ' €' },
+      { item: 'Billete sencillo de metro urbano', cat: 'Tokio (Japón)', real: 1.5, min: 0.5, max: 6, step: 0.1, unit: ' €' },
+      { item: 'Menú económico en restaurante local', cat: 'Hanói (Vietnam)', real: 2.5, min: 1, max: 15, step: 0.5, unit: ' €' },
+      { item: 'Entrada estándar de cine (adulto)', cat: 'Londres (Reino Unido)', real: 16.5, min: 5, max: 30, step: 0.5, unit: ' €' },
+      { item: 'Alquiler mensual piso 1 hab. centro', cat: 'Manhattan (Nueva York)', real: 3850, min: 1200, max: 6000, step: 50, unit: ' €' },
+      { item: 'Litro de gasolina sin plomo', cat: 'Oslo (Noruega)', real: 2.1, min: 0.5, max: 4.5, step: 0.1, unit: ' €' },
+      { item: 'Menú Big Mac individual', cat: 'Buenos Aires (Argentina)', real: 6.8, min: 1.5, max: 14, step: 0.2, unit: ' €' },
+      { item: 'Abono mensual transporte público', cat: 'Madrid (España)', real: 21.8, min: 10, max: 90, step: 1, unit: ' €' },
+      { item: 'Café espresso en barra', cat: 'Roma (Italia)', real: 1.3, min: 0.5, max: 5, step: 0.1, unit: ' €' },
+      { item: 'Botella de agua 1,5L en supermercado', cat: 'Seúl (Corea del Sur)', real: 1.1, min: 0.2, max: 4, step: 0.1, unit: ' €' }
+    ];
+
+    const DB_SILHOUETTES = [
+      { country: 'Italia', cont: 'Europa del Sur', rot: 135, options: ['Italia', 'Grecia', 'Nueva Zelanda', 'Noruega'], path: 'M35,15 L55,12 L62,25 L50,35 L68,58 L82,72 L75,80 L65,70 L62,85 L55,83 L56,68 L42,48 L30,32 Z M32,58 L38,58 L38,70 L32,70 Z M46,84 L56,84 L53,91 L46,88 Z' },
+      { country: 'Australia', cont: 'Oceanía', rot: 210, options: ['Australia', 'Sudáfrica', 'Brasil', 'Madagascar'], path: 'M22,38 L38,25 L55,28 L62,18 L72,30 L85,48 L80,68 L62,72 L45,65 L25,68 L18,52 Z M68,78 L75,78 L73,85 L68,84 Z' },
+      { country: 'Reino Unido', cont: 'Europa Occidental', rot: 110, options: ['Reino Unido', 'Japón', 'Irlanda', 'Filipinas'], path: 'M48,15 L58,18 L55,32 L62,45 L68,62 L66,75 L45,77 L48,65 L44,50 L48,35 Z M28,45 L38,44 L37,58 L27,57 Z' },
+      { country: 'Chile', cont: 'América del Sur', rot: 85, options: ['Chile', 'Noruega', 'Vietnam', 'Portugal'], path: 'M52,10 L58,11 L56,35 L54,60 L51,80 L55,90 L48,92 L45,75 L48,50 L50,25 Z' },
+      { country: 'India', cont: 'Asia del Sur', rot: 245, options: ['India', 'Argelia', 'Tailandia', 'México'], path: 'M45,12 L55,15 L58,28 L75,32 L82,28 L80,38 L66,42 L56,68 L50,86 L43,66 L32,45 L24,42 L34,32 L42,25 Z' },
+      { country: 'España', cont: 'Europa Occidental', rot: 165, options: ['España', 'Francia', 'Polonia', 'Rumanía'], path: 'M18,22 L48,24 L78,34 L82,44 L65,64 L52,82 L32,80 L22,72 L24,48 L15,34 Z M78,56 L86,54 L84,60 L78,60 Z' },
+      { country: 'Brasil', cont: 'América del Sur', rot: 290, options: ['Brasil', 'India', 'Sudáfrica', 'Argentina'], path: 'M32,18 L58,24 L84,38 L78,62 L58,86 L46,84 L42,64 L22,46 L24,28 Z' },
+      { country: 'Japón', cont: 'Asia Oriental', rot: 125, options: ['Japón', 'Nueva Zelanda', 'Filipinas', 'Cuba'], path: 'M72,12 L84,18 L78,28 L68,26 Z M66,32 L72,48 L60,64 L44,72 L38,66 L54,54 L60,36 Z M26,72 L36,72 L34,84 L26,82 Z' }
+    ];
+
+    const DB_ORDER = [
+      { crit: 'Ordena de MENOR a MAYOR población', items: [{ name: 'Islandia', val: 0.39, disp: '0,39 M' }, { name: 'Uruguay', val: 3.4, disp: '3,4 M' }, { name: 'España', val: 48.6, disp: '48,6 M' }, { name: 'Japón', val: 123.8, disp: '123,8 M' }] },
+      { crit: 'Ordena de MENOR a MAYOR altura del edificio', items: [{ name: 'Torre Eiffel', val: 330, disp: '330 m' }, { name: 'Empire State', val: 443, disp: '443 m' }, { name: 'Taipéi 101', val: 508, disp: '508 m' }, { name: 'Burj Khalifa', val: 828, disp: '828 m' }] },
+      { crit: 'Ordena de MENOR a MAYOR diámetro planetario', items: [{ name: 'Mercurio', val: 4879, disp: '4.879 km' }, { name: 'Marte', val: 6779, disp: '6.779 km' }, { name: 'Tierra', val: 12742, disp: '12.742 km' }, { name: 'Júpiter', val: 139820, disp: '139.820 km' }] },
+      { crit: 'Ordena de MENOR a MAYOR peso medio adulto', items: [{ name: 'Lobo gris', val: 45, disp: '45 kg' }, { name: 'León africano', val: 190, disp: '190 kg' }, { name: 'Hipopótamo', val: 1500, disp: '1.500 kg' }, { name: 'Elefante africano', val: 6000, disp: '6.000 kg' }] },
+      { crit: 'Ordena de MENOR a MAYOR longitud del río', items: [{ name: 'Támesis', val: 346, disp: '346 km' }, { name: 'Tajo', val: 1007, disp: '1.007 km' }, { name: 'Danubio', val: 2850, disp: '2.850 km' }, { name: 'Nilo', val: 6650, disp: '6.650 km' }] },
+      { crit: 'Ordena de MENOR a MAYOR superficie terrestre', items: [{ name: 'Suiza', val: 41285, disp: '41.285 km²' }, { name: 'Francia', val: 551695, disp: '551.695 km²' }, { name: 'Argentina', val: 2780400, disp: '2,78 M km²' }, { name: 'Canadá', val: 9984670, disp: '9,98 M km²' }] },
+      { crit: 'Ordena de MENOR a MAYOR velocidad máxima', items: [{ name: 'Usain Bolt', val: 44.7, disp: '44,7 km/h' }, { name: 'Guepardo', val: 112, disp: '112 km/h' }, { name: 'Tren bala Shinkansen', val: 320, disp: '320 km/h' }, { name: 'Avión comercial Boeing 787', val: 913, disp: '913 km/h' }] },
+      { crit: 'Ordena de MENOR a MAYOR antigüedad (del más reciente al más antiguo)', items: [{ name: 'Instagram', val: 14, disp: '2010' }, { name: 'Wikipedia', val: 23, disp: '2001' }, { name: 'Primer alunizaje', val: 55, disp: '1969' }, { name: 'Imprenta Gutenberg', val: 584, disp: '1440' }] }
+    ];
+
+    const DB_TIMELINE = [
+      { item: 'Llegada del Apolo 11 a la Luna', cat: 'Exploración Espacial', real: 1969, min: 1955, max: 1980, step: 1, unit: '', isYear: true },
+      { item: 'Lanzamiento del primer Apple iPhone', cat: 'Tecnología', real: 2007, min: 1998, max: 2014, step: 1, unit: '', isYear: true },
+      { item: 'Caída del Muro de Berlín', cat: 'Historia Contemporánea', real: 1989, min: 1978, max: 1996, step: 1, unit: '', isYear: true },
+      { item: 'Creación y lanzamiento de Wikipedia', cat: 'Internet', real: 2001, min: 1994, max: 2008, step: 1, unit: '', isYear: true },
+      { item: 'Primer vuelo controlado de los hermanos Wright', cat: 'Aviación', real: 1903, min: 1890, max: 1915, step: 1, unit: '', isYear: true },
+      { item: 'Hundimiento del RMS Titanic', cat: 'Historia Marítima', real: 1912, min: 1898, max: 1925, step: 1, unit: '', isYear: true },
+      { item: 'Descubrimiento de la penicilina por Fleming', cat: 'Medicina', real: 1928, min: 1912, max: 1942, step: 1, unit: '', isYear: true },
+      { item: 'Primera Copa Mundial de Fútbol (Uruguay)', cat: 'Deporte', real: 1930, min: 1918, max: 1946, step: 1, unit: '', isYear: true },
+      { item: 'Inauguración del Canal de Panamá', cat: 'Ingeniería', real: 1914, min: 1898, max: 1928, step: 1, unit: '', isYear: true },
+      { item: 'Publicación de la World Wide Web (Tim Berners-Lee)', cat: 'Informática', real: 1991, min: 1982, max: 1998, step: 1, unit: '', isYear: true }
+    ];
+
+    // Banco amplio para generar duelos combinatorios dinámicos en ¿Qué es Más Grande?
+    const TERRITORIES_POOL = [
+      { name: 'Rusia', val: 17098242, label: '17,1 M km²' },
+      { name: 'Canadá', val: 9984670, label: '9,98 M km²' },
+      { name: 'Desierto del Sáhara', val: 9200000, label: '9,20 M km²' },
+      { name: 'Brasil', val: 8515767, label: '8,51 M km²' },
+      { name: 'Australia', val: 7692024, label: '7,69 M km²' },
+      { name: 'India', val: 3287263, label: '3,28 M km²' },
+      { name: 'Argentina', val: 2780400, label: '2,78 M km²' },
+      { name: 'Groenlandia', val: 2166086, label: '2,16 M km²' },
+      { name: 'México', val: 1964375, label: '1,96 M km²' },
+      { name: 'Madagascar', val: 587041, label: '587.041 km²' },
+      { name: 'Francia metropolitana', val: 551695, label: '551.695 km²' },
+      { name: 'España', val: 505990, label: '505.990 km²' },
+      { name: 'California (EE. UU.)', val: 423970, label: '423.970 km²' },
+      { name: 'Japón', val: 377975, label: '377.975 km²' },
+      { name: 'Alemania', val: 357588, label: '357.588 km²' },
+      { name: 'Italia', val: 301340, label: '301.340 km²' },
+      { name: 'Gran Bretaña', val: 209331, label: '209.331 km²' },
+      { name: 'Islandia', val: 103000, label: '103.000 km²' }
+    ];
+
+    const DB_CAPITALSMAP = [
+      { badge: 'Oceanía', title: '¿Cuál es la capital oficial de Australia?', sub: 'No es Sídney ni Melbourne.', options: ['Canberra', 'Sídney', 'Melbourne', 'Brisbane'], correct: 'Canberra', note: 'Canberra fue fundada expresamente en 1913 como capital.' },
+      { badge: 'Norteamérica', title: '¿Cuál es la capital oficial de Canadá?', sub: 'Situada en Ontario, junto a Quebec.', options: ['Ottawa', 'Toronto', 'Vancouver', 'Montreal'], correct: 'Ottawa', note: 'Ottawa es la capital federal de Canadá.' },
+      { badge: 'Sudamérica', title: '¿Cuál es la capital oficial de Brasil?', sub: 'Diseñada por Oscar Niemeyer en el interior.', options: ['Brasilia', 'Río de Janeiro', 'São Paulo', 'Salvador'], correct: 'Brasilia', note: 'Brasilia sustituyó a Río de Janeiro en 1960.' },
+      { badge: 'Eurasia', title: '¿Cuál es la capital oficial de Turquía?', sub: 'Ubicada en Anatolia central.', options: ['Ankara', 'Estambul', 'Esmirna', 'Antalya'], correct: 'Ankara', note: 'Ankara es capital desde 1923.' },
+      { badge: 'África del Norte', title: '¿Cuál es la capital oficial de Marruecos?', sub: 'Ciudad costera atlántica.', options: ['Rabat', 'Casablanca', 'Marrakech', 'Tánger'], correct: 'Rabat', note: 'Rabat es la capital administrativa y política.' },
+      { badge: 'Europa Central', title: '¿Cuál es la capital de facto de Suiza?', sub: 'Sede del Gobierno y Parlamento federal.', options: ['Berna', 'Zúrich', 'Ginebra', 'Basilea'], correct: 'Berna', note: 'Berna es la ciudad federal de Suiza.' },
+      { badge: 'Oceanía', title: '¿Cuál es la capital oficial de Nueva Zelanda?', sub: 'En el extremo sur de la Isla Norte.', options: ['Wellington', 'Auckland', 'Christchurch', 'Queenstown'], correct: 'Wellington', note: 'Wellington es la capital más austral del mundo.' },
+      { badge: 'África Occidental', title: '¿Cuál es la capital oficial de Nigeria?', sub: 'Sustituyó a Lagos en 1991.', options: ['Abuya', 'Lagos', 'Kano', 'Ibadán'], correct: 'Abuya', note: 'Abuya se construyó en el centro geográfico del país.' },
+      { badge: 'Asia del Sur', title: '¿Cuál es la capital oficial de Pakistán?', sub: 'Situada junto a Rawalpindi.', options: ['Islamabad', 'Karachi', 'Lahore', 'Peshawar'], correct: 'Islamabad', note: 'Islamabad es la capital desde los años 60.' },
+      { badge: 'África Oriental', title: '¿Cuál es la capital oficial de Tanzania?', sub: 'No es Dar es-Salam.', options: ['Dodoma', 'Dar es-Salam', 'Arusha', 'Zanzíbar'], correct: 'Dodoma', note: 'Dodoma es la capital legislativa oficial.' }
+    ];
+
+    const DB_FAKEFLAGS = [
+      { country: 'Francia', variants: [
+        { ok: true, svg: `<rect width="100" height="200" fill="#002395"/><rect x="100" width="100" height="200" fill="#fff"/><rect x="200" width="100" height="200" fill="#ED2939"/>` },
+        { ok: false, svg: `<rect width="100" height="200" fill="#ED2939"/><rect x="100" width="100" height="200" fill="#fff"/><rect x="200" width="100" height="200" fill="#002395"/>` },
+        { ok: false, svg: `<rect width="300" height="66" fill="#002395"/><rect y="66" width="300" height="68" fill="#fff"/><rect y="134" width="300" height="66" fill="#ED2939"/>` },
+        { ok: false, svg: `<rect width="100" height="200" fill="#002395"/><rect x="100" width="100" height="200" fill="#FFD700"/><rect x="200" width="100" height="200" fill="#ED2939"/>` }
+      ]},
+      { country: 'Alemania', variants: [
+        { ok: true, svg: `<rect width="300" height="66" fill="#000"/><rect y="66" width="300" height="68" fill="#DD0000"/><rect y="134" width="300" height="66" fill="#FFCE00"/>` },
+        { ok: false, svg: `<rect width="300" height="66" fill="#000"/><rect y="66" width="300" height="68" fill="#FFCE00"/><rect y="134" width="300" height="66" fill="#DD0000"/>` },
+        { ok: false, svg: `<rect width="100" height="200" fill="#000"/><rect x="100" width="100" height="200" fill="#DD0000"/><rect x="200" width="100" height="200" fill="#FFCE00"/>` },
+        { ok: false, svg: `<rect width="300" height="66" fill="#DD0000"/><rect y="66" width="300" height="68" fill="#000"/><rect y="134" width="300" height="66" fill="#FFCE00"/>` }
+      ]},
+      { country: 'Colombia', variants: [
+        { ok: true, svg: `<rect width="300" height="100" fill="#FCD116"/><rect y="100" width="300" height="50" fill="#003893"/><rect y="150" width="300" height="50" fill="#CE1126"/>` },
+        { ok: false, svg: `<rect width="300" height="66" fill="#FCD116"/><rect y="66" width="300" height="68" fill="#003893"/><rect y="134" width="300" height="66" fill="#CE1126"/>` },
+        { ok: false, svg: `<rect width="300" height="100" fill="#FCD116"/><rect y="100" width="300" height="50" fill="#CE1126"/><rect y="150" width="300" height="50" fill="#003893"/>` },
+        { ok: false, svg: `<rect width="300" height="50" fill="#003893"/><rect y="50" width="300" height="100" fill="#FCD116"/><rect y="150" width="300" height="50" fill="#CE1126"/>` }
+      ]},
+      { country: 'Finlandia', variants: [
+        { ok: true, svg: `<rect width="300" height="200" fill="#fff"/><rect x="85" width="42" height="200" fill="#003580"/><rect y="79" width="300" height="42" fill="#003580"/>` },
+        { ok: false, svg: `<rect width="300" height="200" fill="#003580"/><rect x="85" width="42" height="200" fill="#fff"/><rect y="79" width="300" height="42" fill="#fff"/>` },
+        { ok: false, svg: `<rect width="300" height="200" fill="#fff"/><rect x="129" width="42" height="200" fill="#003580"/><rect y="79" width="300" height="42" fill="#003580"/>` },
+        { ok: false, svg: `<rect width="300" height="200" fill="#fff"/><rect x="85" width="42" height="200" fill="#D52B1E"/><rect y="79" width="300" height="42" fill="#D52B1E"/>` }
+      ]},
+      { country: 'Irlanda', variants: [
+        { ok: true, svg: `<rect width="100" height="200" fill="#169B62"/><rect x="100" width="100" height="200" fill="#fff"/><rect x="200" width="100" height="200" fill="#FF883E"/>` },
+        { ok: false, svg: `<rect width="100" height="200" fill="#FF883E"/><rect x="100" width="100" height="200" fill="#fff"/><rect x="200" width="100" height="200" fill="#169B62"/>` },
+        { ok: false, svg: `<rect width="100" height="200" fill="#169B62"/><rect x="100" width="100" height="200" fill="#fff"/><rect x="200" width="100" height="200" fill="#CE2B37"/>` },
+        { ok: false, svg: `<rect width="300" height="66" fill="#169B62"/><rect y="66" width="300" height="68" fill="#fff"/><rect y="134" width="300" height="66" fill="#FF883E"/>` }
+      ]},
+      { country: 'Países Bajos', variants: [
+        { ok: true, svg: `<rect width="300" height="66" fill="#AE1C28"/><rect y="66" width="300" height="68" fill="#fff"/><rect y="134" width="300" height="66" fill="#21468B"/>` },
+        { ok: false, svg: `<rect width="300" height="66" fill="#21468B"/><rect y="66" width="300" height="68" fill="#fff"/><rect y="134" width="300" height="66" fill="#AE1C28"/>` },
+        { ok: false, svg: `<rect width="300" height="66" fill="#fff"/><rect y="66" width="300" height="68" fill="#21468B"/><rect y="134" width="300" height="66" fill="#AE1C28"/>` },
+        { ok: false, svg: `<rect width="100" height="200" fill="#AE1C28"/><rect x="100" width="100" height="200" fill="#fff"/><rect x="200" width="100" height="200" fill="#21468B"/>` }
+      ]},
+      { country: 'Suecia', variants: [
+        { ok: true, svg: `<rect width="300" height="200" fill="#006AA7"/><rect x="85" width="36" height="200" fill="#FECC02"/><rect y="82" width="300" height="36" fill="#FECC02"/>` },
+        { ok: false, svg: `<rect width="300" height="200" fill="#FECC02"/><rect x="85" width="36" height="200" fill="#006AA7"/><rect y="82" width="300" height="36" fill="#006AA7"/>` },
+        { ok: false, svg: `<rect width="300" height="200" fill="#006AA7"/><rect x="132" width="36" height="200" fill="#FECC02"/><rect y="82" width="300" height="36" fill="#FECC02"/>` },
+        { ok: false, svg: `<rect width="300" height="200" fill="#006AA7"/><rect x="85" width="36" height="200" fill="#fff"/><rect y="82" width="300" height="36" fill="#fff"/>` }
+      ]}
+    ];
+
+    const GDP_POOL = [
+      { name: 'Estados Unidos', val: 28.7, label: '28,7 billones $' },
+      { name: 'China', val: 18.5, label: '18,5 billones $' },
+      { name: 'Alemania', val: 4.5, label: '4,5 billones $' },
+      { name: 'Japón', val: 4.2, label: '4,2 billones $' },
+      { name: 'India', val: 3.9, label: '3,9 billones $' },
+      { name: 'Reino Unido', val: 3.4, label: '3,4 billones $' },
+      { name: 'Francia', val: 3.1, label: '3,1 billones $' },
+      { name: 'Italia', val: 2.3, label: '2,3 billones $' },
+      { name: 'Brasil', val: 2.2, label: '2,2 billones $' },
+      { name: 'Canadá', val: 2.1, label: '2,1 billones $' },
+      { name: 'España', val: 1.6, label: '1,6 billones $' },
+      { name: 'Corea del Sur', val: 1.7, label: '1,7 billones $' },
+      { name: 'México', val: 1.8, label: '1,8 billones $' },
+      { name: 'Australia', val: 1.75, label: '1,75 billones $' }
+    ];
+
+    const DB_ALTITUDES = [
+      { item: 'Monte Everest (Cumbre máxima sobre el mar)', cat: 'Altitud positiva', real: 8849, min: 6000, max: 11000, step: 50, unit: ' m' },
+      { item: 'Abismo Challenger (Fosa de las Marianas)', cat: 'Profundidad oceánica', real: 10925, min: 6000, max: 14000, step: 50, unit: ' m' },
+      { item: 'Burj Khalifa (Dubái)', cat: 'Rascacielos más alto', real: 828, min: 400, max: 1200, step: 10, unit: ' m' },
+      { item: 'Salto Ángel (Venezuela)', cat: 'Cascada más alta', real: 979, min: 300, max: 1500, step: 10, unit: ' m' },
+      { item: 'Teide (Tenerife, España)', cat: 'Cumbre más alta de España', real: 3715, min: 2000, max: 5000, step: 25, unit: ' m' },
+      { item: 'Aconcagua (Andes, Argentina)', cat: 'Cumbre de América', real: 6961, min: 4500, max: 8500, step: 50, unit: ' m' },
+      { item: 'Kilimanjaro (Tanzania)', cat: 'Cumbre de África', real: 5895, min: 3500, max: 7500, step: 50, unit: ' m' },
+      { item: 'Mont Blanc (Alpes)', cat: 'Cumbre de Europa Occidental', real: 4808, min: 3000, max: 6500, step: 25, unit: ' m' },
+      { item: 'Monte Fuji (Japón)', cat: 'Volcán emblemático', real: 3776, min: 2000, max: 5500, step: 25, unit: ' m' }
+    ];
+
+    const DB_LANGUAGES = [
+      { badge: '«Buenos días, ¿cómo estás?»', title: '«Hyvää huomenta, mitä kuuluu?»', sub: '¿Dónde es lengua oficial?', options: ['Finlandia', 'Suecia', 'Estonia', 'Hungría'], correct: 'Finlandia', note: 'El finés pertenece a la familia urálica.' },
+      { badge: '«Muchas gracias»', title: '«Terima kasih banyak»', sub: '¿Dónde se habla esta expresión?', options: ['Indonesia / Malasia', 'Tailandia', 'Filipinas', 'Vietnam'], correct: 'Indonesia / Malasia', note: 'Compartida en el archipiélago malayo-indonesio.' },
+      { badge: '«Muchas gracias por la ayuda»', title: '«Dziękuję bardzo za pomoc»', sub: 'Identifica el país europeo:', options: ['Polonia', 'República Checa', 'Croacia', 'Rumanía'], correct: 'Polonia', note: 'La letra "ę" con ogonek es propia del polaco.' },
+      { badge: '«Muchas gracias»', title: '«Efharistó polí» (Ευχαριστώ πολύ)', sub: '¿A qué país corresponde?', options: ['Grecia', 'Bulgaria', 'Armenia', 'Georgia'], correct: 'Grecia', note: 'Escrito en alfabeto griego moderno.' },
+      { badge: '«Hola, ¿cómo estás?»', title: '«Sawubona, unjani?»', sub: 'Lengua africana oficial en:', options: ['Sudáfrica (Zulú)', 'Kenia (Suajili)', 'Nigeria (Yoruba)', 'Etiopía (Amhárico)'], correct: 'Sudáfrica (Zulú)', note: 'El isiZulu es la lengua materna más hablada en Sudáfrica.' },
+      { badge: '«Bienvenido»', title: '«Willkommen»', sub: 'Lengua germánica oficial en:', options: ['Alemania / Austria', 'Países Bajos', 'Dinamarca', 'Suecia'], correct: 'Alemania / Austria', note: 'Idioma oficial en Alemania, Austria y parte de Suiza.' },
+      { badge: '«Muchas gracias»', title: '«Köszönöm szépen»', sub: '¿A qué país europeo corresponde?', options: ['Hungría', 'Rumanía', 'Eslovaquia', 'Bulgaria'], correct: 'Hungría', note: 'El húngaro no es indoeuropeo, sino urálico.' },
+      { badge: '«Hola, buenos días»', title: '«Habari za asubuhi»', sub: 'Lengua franca en África Oriental:', options: ['Kenia / Tanzania (Suajili)', 'Marruecos', 'Egipto', 'Ghana'], correct: 'Kenia / Tanzania (Suajili)', note: 'El suajili lo hablan más de 100 millones de personas.' }
+    ];
+
+    const DENSITY_POOL = [
+      { name: 'Mónaco', val: 19300, label: '19.300 hab/km²' },
+      { name: 'Singapur', val: 8530, label: '8.530 hab/km²' },
+      { name: 'Bangladés', val: 1329, label: '1.329 hab/km²' },
+      { name: 'Países Bajos', val: 523, label: '523 hab/km²' },
+      { name: 'India', val: 481, label: '481 hab/km²' },
+      { name: 'Japón', val: 338, label: '338 hab/km²' },
+      { name: 'Reino Unido', val: 281, label: '281 hab/km²' },
+      { name: 'Alemania', val: 238, label: '238 hab/km²' },
+      { name: 'China', val: 151, label: '151 hab/km²' },
+      { name: 'España', val: 96, label: '96 hab/km²' },
+      { name: 'Estados Unidos', val: 37, label: '37 hab/km²' },
+      { name: 'Brasil', val: 25, label: '25 hab/km²' },
+      { name: 'Canadá', val: 4.2, label: '4,2 hab/km²' },
+      { name: 'Australia', val: 3.5, label: '3,5 hab/km²' },
+      { name: 'Mongolia', val: 2.2, label: '2,2 hab/km²' }
+    ];
+
+    const DB_BORDERSWEB = [
+      { badge: 'Europa', title: 'Vecinos: Portugal, Francia, Andorra, Marruecos y Gibraltar', sub: '¿Qué país es?', options: ['España', 'Italia', 'Francia', 'Bélgica'], correct: 'España', note: 'España tiene fronteras terrestres en dos continentes.' },
+      { badge: 'Sudamérica', title: 'Vecinos: Brasil, Perú, Chile, Argentina y Paraguay', sub: '¿Qué país es?', options: ['Bolivia', 'Paraguay', 'Ecuador', 'Colombia'], correct: 'Bolivia', note: 'Rodeada por cinco naciones en el corazón de Sudamérica.' },
+      { badge: 'Europa Central', title: 'Vecinos: Francia, Alemania, Austria, Liechtenstein e Italia', sub: '¿Qué país es?', options: ['Suiza', 'Austria', 'Eslovenia', 'República Checa'], correct: 'Suiza', note: 'País alpino sin litoral.' },
+      { badge: 'Asia', title: 'Vecinos: Myanmar, Laos, Camboya y Malasia', sub: '¿Qué país es?', options: ['Tailandia', 'Vietnam', 'Camboya', 'Laos'], correct: 'Tailandia', note: 'Situado en el centro de Indochina.' },
+      { badge: 'Europa Oriental', title: 'Vecinos: Alemania, Chequia, Eslovaquia, Ucrania, Bielorrusia, Lituania y Rusia', sub: '¿Qué país es?', options: ['Polonia', 'Rumanía', 'Hungría', 'Lituania'], correct: 'Polonia', note: 'Limita con el exclave ruso de Kaliningrado al norte.' },
+      { badge: 'Europa Occidental', title: 'Vecinos: Países Bajos, Alemania, Luxemburgo y Francia', sub: '¿Qué país es?', options: ['Bélgica', 'Suiza', 'Dinamarca', 'Austria'], correct: 'Bélgica', note: 'Sede de las principales instituciones de la UE.' },
+      { badge: 'Sudamérica', title: 'Vecinos: Colombia, Perú y el océano Pacífico', sub: '¿Qué país es?', options: ['Ecuador', 'Bolivia', 'Chile', 'Venezuela'], correct: 'Ecuador', note: 'Atravesado por la línea ecuatorial.' },
+      { badge: 'Asia', title: 'Vecinos: China, Laos y Camboya', sub: '¿Qué país es?', options: ['Vietnam', 'Tailandia', 'Myanmar', 'Malasia'], correct: 'Vietnam', note: 'Franja alargada a lo largo del mar de la China Meridional.' }
+    ];
+
+    const DB_CURRENCIES = [
+      { badge: 'CHF · Fr.', title: 'Franco suizo', sub: 'Moneda oficial de:', options: ['Suiza', 'Bélgica', 'Luxemburgo', 'Austria'], correct: 'Suiza', note: 'Divisa oficial de Suiza y Liechtenstein.' },
+      { badge: 'KRW · ₩', title: 'Won surcoreano', sub: 'Moneda oficial de:', options: ['Corea del Sur', 'Japón', 'Vietnam', 'Taiwán'], correct: 'Corea del Sur', note: 'Su símbolo es ₩.' },
+      { badge: 'BRL · R$', title: 'Real brasileño', sub: 'Moneda oficial de:', options: ['Brasil', 'Portugal', 'Angola', 'Mozambique'], correct: 'Brasil', note: 'Adoptado en 1994.' },
+      { badge: 'SEK · kr', title: 'Corona sueca', sub: 'Moneda oficial de:', options: ['Suecia', 'Finlandia', 'Estonia', 'Letonia'], correct: 'Suecia', note: 'Suecia conserva la corona en lugar del euro.' },
+      { badge: 'INR · ₹', title: 'Rupia india', sub: 'Moneda oficial de:', options: ['India', 'Tailandia', 'Bangladés', 'Malasia'], correct: 'India', note: 'Su símbolo ₹ combina alfabeto devanagari y latino.' },
+      { badge: 'PLN · zł', title: 'Złoty polaco', sub: 'Moneda oficial de:', options: ['Polonia', 'Hungría', 'República Checa', 'Rumanía'], correct: 'Polonia', note: 'Significa literalmente "dorado" en polaco.' },
+      { badge: 'ZAR · R', title: 'Rand sudafricano', sub: 'Moneda oficial de:', options: ['Sudáfrica', 'Nigeria', 'Kenia', 'Egipto'], correct: 'Sudáfrica', note: 'Toma su nombre de la sierra de Witwatersrand.' },
+      { badge: 'TRY · ₺', title: 'Lira turca', sub: 'Moneda oficial de:', options: ['Turquía', 'Grecia', 'Líbano', 'Jordania'], correct: 'Turquía', note: 'Moneda nacional de la República de Turquía.' }
+    ];
+
+    const DB_LATITUDES = [
+      { city: 'Madrid (España)', lat: 40.4 },
+      { city: 'Buenos Aires (Argentina)', lat: -34.6 },
+      { city: 'Reikiavik (Islandia)', lat: 64.1 },
+      { city: 'Ciudad del Cabo (Sudáfrica)', lat: -33.9 },
+      { city: 'Singapur', lat: 1.3 },
+      { city: 'Tokio (Japón)', lat: 35.7 },
+      { city: 'Sídney (Australia)', lat: -33.9 },
+      { city: 'Oslo (Noruega)', lat: 59.9 },
+      { city: 'Quito (Ecuador)', lat: -0.2 },
+      { city: 'Nueva York (EE. UU.)', lat: 40.7 },
+      { city: 'El Cairo (Egipto)', lat: 30.0 },
+      { city: 'Ushuaia (Argentina)', lat: -54.8 }
+    ];
+
+    const EVENTS_POOL = [
+      { name: 'Invención de la imprenta de Gutenberg', year: 1440 },
+      { name: 'Caída de Constantinopla', year: 1453 },
+      { name: 'Llegada de Cristóbal Colón a América', year: 1492 },
+      { name: 'Primera vuelta al mundo (Magallanes-Elcano)', year: 1522 },
+      { name: 'Revolución Francesa (Toma de la Bastilla)', year: 1789 },
+      { name: 'Primer vuelo de los hermanos Wright', year: 1903 },
+      { name: 'Teoría de la Relatividad Especial de Einstein', year: 1905 },
+      { name: 'Descubrimiento de la penicilina', year: 1928 },
+      { name: 'Llegada del Apolo 11 a la Luna', year: 1969 },
+      { name: 'Envío del primer correo electrónico', year: 1971 },
+      { name: 'Caída del Muro de Berlín', year: 1989 },
+      { name: 'Lanzamiento de PlayStation 1 en Japón', year: 1994 },
+      { name: 'Fundación de Google', year: 1998 },
+      { name: 'Lanzamiento de Wikipedia', year: 2001 },
+      { name: 'Lanzamiento del primer iPhone', year: 2007 }
+    ];
+
+    // =========================================================================
+    // 5. SEMILLA DIARIA DETERMINISTA (YYYY-MM-DD) Y RACHA DE DÍAS
+    // =========================================================================
+    function getTodayISO() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function getYesterdayISO() {
+      const d = new Date();
+      d.setDate(d.getDate() - 1);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function getDailySeedNumber() {
+      const now = new Date();
+      return now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
+    }
+
+    function mulberry32(a) {
+      return function () {
+        let t = (a += 0x6D2B79F5);
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function seededShuffle(arr, rng) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function getDailyGame() {
+      const seed = getDailySeedNumber();
+      // Multiplicador primo para variar bien el juego elegido cada día
+      const idx = (seed * 7 + 3) % GAMES.length;
+      return GAMES[idx];
+    }
+
+    function updateCountdown() {
+      const now = new Date();
+      const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
+      const diff = Math.max(0, tomorrow - now);
+      const h = String(Math.floor(diff / 3600000)).padStart(2, '0');
+      const m = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
+      const s = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
+      const el = document.getElementById('daily-countdown');
+      if (el) el.textContent = `Cambia en ${h}:${m}:${s}`;
+    }
+
+    // =========================================================================
+    // 6. ESTADO, ALMACENAMIENTO Y NAVEGACIÓN DEL HUB
+    // =========================================================================
+    const STORE_KEY = 'geologic_hub_studio_v2';
+    let store = {
+      totalPoints: 0,
+      freePlays: {},        // { gameId: { bestScore, playsCount } }
+      dailyCompleted: {}    // { 'YYYY-MM-DD': { gameId, score, emojis } }
+    };
+
+    let activeCat = 'all';
+    let session = {
+      gameId: null,
+      isDaily: false,
+      round: 0,
+      total: 5,
+      score: 0,
+      emojis: [],
+      answered: false,
+      deck: [],
+      extra: {},
+      timerHandle: null
+    };
+
+    function loadStore() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (raw) store = { ...store, ...JSON.parse(raw) };
+      } catch (e) {}
+    }
+
+    function saveStore() {
+      try {
+        localStorage.setItem(STORE_KEY, JSON.stringify(store));
+      } catch (e) {}
+    }
+
+    function calculateCurrentStreak() {
+      const today = getTodayISO();
+      const yesterday = getYesterdayISO();
+      const dates = store.dailyCompleted || {};
+
+      let cursor = null;
+      if (dates[today]) cursor = new Date();
+      else if (dates[yesterday]) {
+        cursor = new Date();
+        cursor.setDate(cursor.getDate() - 1);
+      } else {
+        return 0;
+      }
+
+      let streak = 0;
+      while (true) {
+        const y = cursor.getFullYear();
+        const m = String(cursor.getMonth() + 1).padStart(2, '0');
+        const d = String(cursor.getDate()).padStart(2, '0');
+        const iso = `${y}-${m}-${d}`;
+        if (dates[iso]) {
+          streak++;
+          cursor.setDate(cursor.getDate() - 1);
+        } else {
+          break;
+        }
+      }
+      return streak;
+    }
+
+    function updateHUD() {
+      const streak = calculateCurrentStreak();
+      const streakText = streak === 1 ? '1 día seguido' : `${streak} días seguidos`;
+      document.getElementById('hud-streak').textContent = streakText;
+      document.getElementById('hud-xp').textContent = `${(store.totalPoints || 0).toLocaleString('es-ES')} pts`;
+    }
+
+    function initQuickSelect() {
+      const sel = document.getElementById('quick-game-select');
+      sel.innerHTML = `<option value="">🎮 Cambiar juego (24)...</option>` +
+        GAMES.map(g => `<option value="${g.id}">${g.title}</option>`).join('');
+    }
+
+    function renderDailyHero() {
+      const dg = getDailyGame();
+      const today = getTodayISO();
+      const doneRecord = store.dailyCompleted[today];
+
+      const statusPill = document.getElementById('daily-status-pill');
+      const titleEl = document.getElementById('daily-game-title');
+      const descEl = document.getElementById('daily-game-desc');
+      const actionsBox = document.getElementById('daily-actions-box');
+
+      if (doneRecord) {
+        statusPill.className = 'pill-done-today';
+        statusPill.innerHTML = `✓ Reto de hoy completado (${doneRecord.score}/500 pts)`;
+        titleEl.textContent = `Reto de Hoy: ${dg.title} ${doneRecord.emojis}`;
+        descEl.textContent = `Ya has sumado tu racha de hoy (${calculateCurrentStreak()} días). Vuelve mañana a medianoche para un nuevo desafío o practica en los 24 minijuegos libres.`;
+        actionsBox.innerHTML = `
+          <button class="btn-3d btn-indigo" onclick="sfx('click'); shareDailyRecord()">📋 Compartir Reto de Hoy</button>
+          <button class="btn-3d" onclick="sfx('click'); playRandomGame()">🎲 Juego Libre Aleatorio</button>
+        `;
+      } else {
+        statusPill.className = 'pill-live';
+        statusPill.innerHTML = `<span class="pulse-dot"></span> Reto Diario Único · 24h`;
+        titleEl.textContent = `Reto de Hoy: ${dg.title}`;
+        descEl.textContent = `${dg.desc} · Mismas 5 rondas durante las 24h de hoy. Complétalo para subir tu racha diaria.`;
+        actionsBox.innerHTML = `
+          <button class="btn-3d btn-coral" onclick="sfx('start'); playDailyChallenge()">▶ Jugar Reto Diario</button>
+          <button class="btn-3d" onclick="sfx('click'); playRandomGame()">🎲 Juego Libre Aleatorio</button>
+        `;
+      }
+    }
+
+    function filterCat(cat, btn) {
+      sfx('click');
+      activeCat = cat;
+      document.querySelectorAll('.cat-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderHub();
+    }
+
+    function renderHub() {
+      updateHUD();
+      renderDailyHero();
+      const q = document.getElementById('search-box').value.trim().toLowerCase();
+      const grid = document.getElementById('hub-grid');
+
+      const list = GAMES.filter(g => {
+        const okCat = activeCat === 'all' || g.cat === activeCat;
+        const okTxt = !q || g.title.toLowerCase().includes(q) || g.desc.toLowerCase().includes(q) || g.mechBadge.toLowerCase().includes(q);
+        return okCat && okTxt;
+      });
+
+      grid.innerHTML = list.map(g => {
+        const rec = store.freePlays[g.id];
+        return `
+          <button class="game-tile" onclick="sfx('click'); openGameIntro('${g.id}', false)">
+            <div>
+              <div class="tile-head">
+                <div class="tile-icon" style="background:${g.bg};">${g.svg}</div>
+                <span class="tile-mech ${g.mechClass}">${g.mechBadge}</span>
+              </div>
+              <div style="margin-top:14px;">
+                <h3 class="tile-title">${g.title}</h3>
+                <p class="tile-desc">${g.desc}</p>
+              </div>
+            </div>
+            <div class="tile-foot">
+              ${rec
+                ? `<span style="color:var(--emerald-dark);">Récord: ${rec.bestScore}/500</span><span style="color:var(--indigo-dark);">Nueva partida →</span>`
+                : `<span style="color:var(--ink-light);">Partida nueva · 5 rondas</span><span style="color:var(--coral-dark);">Jugar →</span>`
+              }
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function playDailyChallenge() {
+      const dg = getDailyGame();
+      openGameIntro(dg.id, true);
+    }
+
+    function playRandomGame() {
+      const pick = GAMES[Math.floor(Math.random() * GAMES.length)];
+      openGameIntro(pick.id, false);
+    }
+
+    function clearRoundTimers() {
+      if (session.timerHandle) {
+        cancelAnimationFrame(session.timerHandle);
+        session.timerHandle = null;
+      }
+    }
+
+    function goHome() {
+      clearRoundTimers();
+      document.getElementById('view-stage').classList.add('hidden');
+      document.getElementById('view-hub').classList.remove('hidden');
+      document.getElementById('quick-game-select').value = '';
+      renderHub();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openGameIntro(gameId, isDaily = false) {
+      clearRoundTimers();
+      const g = GAMES.find(x => x.id === gameId);
+      if (!g) return;
+      session.gameId = gameId;
+      session.isDaily = isDaily;
+
+      document.getElementById('view-hub').classList.add('hidden');
+      document.getElementById('view-stage').classList.remove('hidden');
+
+      document.getElementById('panel-intro').classList.remove('hidden');
+      document.getElementById('panel-play').classList.add('hidden');
+      document.getElementById('panel-summary').classList.add('hidden');
+
+      const stIcon = document.getElementById('st-icon');
+      stIcon.style.background = g.bg;
+      stIcon.innerHTML = g.svg;
+      document.getElementById('st-title').textContent = g.title;
+      document.getElementById('st-sub').textContent = isDaily
+        ? `★ RETO DIARIO (${getTodayISO()}) · ${g.mechBadge}`
+        : `Modo Libre (Rondas nuevas cada partida) · ${g.mechBadge}`;
+
+      const inIcon = document.getElementById('in-icon');
+      inIcon.style.background = g.bg;
+      inIcon.innerHTML = g.svg.replace('width="26" height="26"', 'width="38" height="38"');
+      document.getElementById('in-title').textContent = isDaily ? `Reto Diario: ${g.title}` : g.title;
+      document.getElementById('in-desc').textContent = g.desc;
+      document.getElementById('in-rules').innerHTML = g.rules.map(r => `<li>${r}</li>`).join('');
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function startSession(isDaily = false) {
+      clearRoundTimers();
+      session.isDaily = isDaily;
+      session.round = 0;
+      session.score = 0;
+      session.emojis = [];
+      session.answered = false;
+
+      // Si es Reto Diario usa semilla fija de hoy; si es Modo Libre usa aleatoriedad pura cada vez
+      const rng = isDaily ? mulberry32(getDailySeedNumber()) : Math.random;
+      session.deck = buildDeck(session.gameId, rng);
+
+      document.getElementById('panel-intro').classList.add('hidden');
+      document.getElementById('panel-summary').classList.add('hidden');
+      document.getElementById('panel-play').classList.remove('hidden');
+
+      renderRound();
+    }
+
+    // Genera 5 rondas únicas usando bancos ampliados o combinaciones procedimentales
+    function buildDeck(id, rng) {
+      if (id === 'biggersize') {
+        const pool = seededShuffle(TERRITORIES_POOL, rng);
+        const rounds = [];
+        for (let i = 0; i < 5; i++) {
+          const a = pool[i * 2];
+          const b = pool[i * 2 + 1];
+          rounds.push({ q: '¿Qué territorio tiene mayor superficie?', a, b });
+        }
+        return rounds;
+      }
+      if (id === 'gdpsplit') {
+        const pool = seededShuffle(GDP_POOL, rng);
+        const rounds = [];
+        for (let i = 0; i < 5; i++) {
+          const a = pool[i * 2];
+          const b = pool[i * 2 + 1];
+          rounds.push({ q: '¿Qué economía tiene mayor PIB nominal anual?', a, b });
+        }
+        return rounds;
+      }
+      if (id === 'density') {
+        const pool = seededShuffle(DENSITY_POOL, rng);
+        const rounds = [];
+        for (let i = 0; i < 5; i++) {
+          const a = pool[i * 2];
+          const b = pool[i * 2 + 1];
+          const askLower = rng() < 0.35;
+          rounds.push({
+            q: askLower ? '¿Qué país tiene MENOR densidad (más espacio por persona)?' : '¿Qué país tiene MAYOR densidad de población?',
+            a, b, lower: askLower
+          });
+        }
+        return rounds;
+      }
+      if (id === 'whatfirst') {
+        const pool = seededShuffle(EVENTS_POOL, rng);
+        const rounds = [];
+        for (let i = 0; i < 5; i++) {
+          rounds.push({ a: pool[i * 2], b: pool[i * 2 + 1] });
+        }
+        return rounds;
+      }
+
+      const dbMap = {
+        extraplot: DB_EXTRAPLOT,
+        bordivide: DB_BORDIVIDE,
+        piecemeal: DB_PIECEMEAL,
+        antipodes: DB_ANTIPODES,
+        flagpainter: DB_FLAGPAINTER,
+        cityradar: DB_CITYRADAR,
+        pulsechrono: DB_PULSECHRONO,
+        flagzoom: DB_FLAGZOOM,
+        auctions: DB_AUCTIONS,
+        basketprice: DB_BASKET,
+        silhouettes: DB_SILHOUETTES,
+        ordersorter: DB_ORDER,
+        timeline: DB_TIMELINE,
+        capitalsmap: DB_CAPITALSMAP,
+        fakeflags: DB_FAKEFLAGS,
+        altitudes: DB_ALTITUDES,
+        languages: DB_LANGUAGES,
+        bordersweb: DB_BORDERSWEB,
+        currencies: DB_CURRENCIES,
+        latitudes: DB_LATITUDES
+      };
+      return seededShuffle(dbMap[id], rng).slice(0, 5);
+    }
+
+    function updateProgressHUD() {
+      document.getElementById('play-score').textContent = session.score;
+      const bars = document.getElementById('step-bars');
+      let html = '';
+      for (let i = 0; i < session.total; i++) {
+        if (i < session.round) {
+          const e = session.emojis[i];
+          const cls = e === '🟩' ? 'ok' : (e === '🟨' ? 'mid' : 'bad');
+          html += `<div class="step-bar ${cls}"></div>`;
+        } else if (i === session.round) {
+          html += `<div class="step-bar active"></div>`;
+        } else {
+          html += `<div class="step-bar"></div>`;
+        }
+      }
+      bars.innerHTML = html;
+    }
+
+    function nextRound() {
+      sfx('click');
+      clearRoundTimers();
+      session.round++;
+      if (session.round >= session.total) {
+        completeSession();
+      } else {
+        renderRound();
+      }
+    }
+
+    function completeSession() {
+      document.getElementById('panel-play').classList.add('hidden');
+      document.getElementById('panel-summary').classList.remove('hidden');
+
+      document.getElementById('sum-points').textContent = `${session.score} / 500 pts`;
+      document.getElementById('sum-emojis').textContent = session.emojis.join('');
+      store.totalPoints = (store.totalPoints || 0) + session.score;
+
+      const sumButtons = document.getElementById('sum-buttons');
+
+      if (session.isDaily) {
+        const today = getTodayISO();
+        store.dailyCompleted[today] = {
+          gameId: session.gameId,
+          score: session.score,
+          emojis: session.emojis.join('')
+        };
+        saveStore();
+        updateHUD();
+        const newStreak = calculateCurrentStreak();
+        sfx('streak');
+        document.getElementById('sum-trophy').textContent = '🔥';
+        document.getElementById('sum-mode-lbl').textContent = `Reto Diario (${today}) · Racha: ${newStreak} ${newStreak === 1 ? 'día' : 'días'}`;
+        document.getElementById('sum-rank').textContent = `¡Has asegurado tu racha diaria! Vuelve mañana para un nuevo reto.`;
+        sumButtons.innerHTML = `
+          <button class="btn-3d btn-indigo" onclick="sfx('click'); shareResult()">📋 Copiar Resultado Diario</button>
+          <button class="btn-3d btn-emerald" onclick="sfx('click'); goHome()">Explorar 24 Juegos Libres</button>
+        `;
+      } else {
+        const prev = store.freePlays[session.gameId] || { bestScore: 0, playsCount: 0 };
+        store.freePlays[session.gameId] = {
+          bestScore: Math.max(prev.bestScore, session.score),
+          playsCount: prev.playsCount + 1
+        };
+        saveStore();
+        updateHUD();
+        sfx('win');
+        document.getElementById('sum-trophy').textContent = '🏅';
+        document.getElementById('sum-mode-lbl').textContent = 'Partida Libre Completada';
+        let msg = '¡Buen intento! Prueba otra partida con rondas nuevas.';
+        if (session.score >= 450) msg = '¡Puntuación de Gran Maestro! Precisión quirúrgica.';
+        else if (session.score >= 320) msg = '¡Gran partida! Dominas esta mecánica.';
+        document.getElementById('sum-rank').textContent = msg;
+        sumButtons.innerHTML = `
+          <button class="btn-3d btn-indigo" onclick="sfx('click'); shareResult()">📋 Copiar Resultado</button>
+          <button class="btn-3d btn-emerald" onclick="sfx('start'); startSession(false)">↻ Jugar con Preguntas Nuevas</button>
+          <button class="btn-3d" onclick="sfx('click'); goHome()">Catálogo (24)</button>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // 7. MOTORES DE JUEGO INTERACTIVOS
+    // =========================================================================
+    function renderRound() {
+      session.answered = false;
+      updateProgressHUD();
+      const arena = document.getElementById('play-arena');
+      const item = session.deck[session.round];
+      const id = session.gameId;
+
+      switch (id) {
+        case 'extraplot': renderExtraplot(arena, item); break;
+        case 'bordivide': renderBordivide(arena, item); break;
+        case 'piecemeal': renderPiecemeal(arena, item); break;
+        case 'antipodes': renderMapPinGame(arena, item, true); break;
+        case 'cityradar': renderMapPinGame(arena, item, false); break;
+        case 'flagpainter': renderFlagPainter(arena, item); break;
+        case 'pulsechrono': renderPulseChrono(arena, item); break;
+        case 'flagzoom': renderFlagZoom(arena, item); break;
+        case 'auctions':
+        case 'basketprice':
+        case 'timeline':
+        case 'altitudes':
+          renderSliderGame(arena, item); break;
+        case 'silhouettes': renderRotatedSilhouette(arena, item); break;
+        case 'ordersorter': renderOrderSorter(arena, item); break;
+        case 'biggersize':
+        case 'gdpsplit':
+        case 'density':
+          renderBinaryDuel(arena, item); break;
+        case 'capitalsmap':
+        case 'languages':
+        case 'bordersweb':
+        case 'currencies':
+          renderQuiz4(arena, item); break;
+        case 'fakeflags': renderFakeFlags(arena, item); break;
+        case 'latitudes': renderLatitudeDrag(arena, item); break;
+        case 'whatfirst': renderWhatFirst(arena, item); break;
+      }
+    }
+
+    // 1. TRAZA LA CURVA (Extraplot)
+    function renderExtraplot(arena, item) {
+      arena.innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div>
+            <h3 style="font-size:1.18rem;margin-bottom:2px;">${item.title}</h3>
+            <p style="font-size:0.82rem;color:var(--ink-muted);font-weight:600;">Unidad: ${item.unit} · Dibuja desde el punto blanco hasta el borde derecho</p>
+          </div>
+          <div class="interactive-box" style="padding:10px;background:#FAF9F6;">
+            <canvas id="plot-canvas" style="width:100%;height:240px;display:block;cursor:crosshair;"></canvas>
+          </div>
+          <div id="plot-actions" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <span style="font-size:0.82rem;font-weight:700;color:var(--emerald-dark);">✏️ Arrastra con el ratón o el dedo para trazar</span>
+            <button id="btn-submit-plot" class="btn-3d btn-coral" disabled onclick="evaluateExtraplot()">Confirmar curva</button>
+          </div>
+          <div id="round-fb" class="result-callout hidden"></div>
+        </div>
+      `;
+
+      const canvas = document.getElementById('plot-canvas');
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = 240 * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const W = rect.width, H = 240;
+      const padL = 44, padR = 20, padT = 20, padB = 28;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const splitX = padL + plotW * 0.45;
+
+      const valToY = (v) => padT + plotH - ((v - item.minY) / (item.maxY - item.minY)) * plotH;
+      const yToVal = (y) => item.minY + ((padT + plotH - y) / plotH) * (item.maxY - item.minY);
+
+      const userVals = new Array(5).fill(null);
+      let drawing = false;
+      session.extra = { item, userVals, drawChart };
+
+      function drawChart(revealReal = false) {
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = '#EAE6DD';
+        ctx.fillRect(splitX, padT, padL + plotW - splitX, plotH);
+
+        ctx.strokeStyle = '#D8D2C5';
+        ctx.lineWidth = 1;
+        ctx.font = '600 11px JetBrains Mono, monospace';
+        ctx.fillStyle = '#86909E';
+        for (let i = 0; i <= 4; i++) {
+          const y = padT + (plotH / 4) * i;
+          const v = Math.round(item.maxY - ((item.maxY - item.minY) / 4) * i);
+          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+          ctx.fillText(v, 4, y + 4);
+        }
+
+        item.xLabels.forEach((lbl, idx) => {
+          const x = padL + (plotW / (item.xLabels.length - 1)) * idx;
+          ctx.fillText(lbl, x - 18, H - 8);
+        });
+
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = '#556070';
+        ctx.beginPath(); ctx.moveTo(splitX, padT); ctx.lineTo(splitX, padT + plotH); ctx.stroke();
+        ctx.restore();
+
+        ctx.strokeStyle = '#182232';
+        ctx.lineWidth = 3.2;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        item.known.forEach((v, idx) => {
+          const x = padL + ((splitX - padL) / (item.known.length - 1)) * idx;
+          const y = valToY(v);
+          if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+
+        const startY = valToY(item.known[item.known.length - 1]);
+        const stepX = (padL + plotW - splitX) / 5;
+
+        if (revealReal) {
+          ctx.strokeStyle = '#E05A47';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(splitX, startY);
+          item.target.forEach((v, i) => ctx.lineTo(splitX + stepX * (i + 1), valToY(v)));
+          ctx.stroke();
+        }
+
+        ctx.strokeStyle = '#16795A';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(splitX, startY);
+        userVals.forEach((v, i) => {
+          if (v !== null) ctx.lineTo(splitX + stepX * (i + 1), valToY(v));
+        });
+        ctx.stroke();
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = '#182232';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(splitX, startY, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+
+      function handlePointer(e) {
+        if (!drawing || session.answered) return;
+        const r = canvas.getBoundingClientRect();
+        const px = e.clientX - r.left;
+        const py = Math.max(padT, Math.min(padT + plotH, e.clientY - r.top));
+        if (px < splitX) return;
+        const stepX = (padL + plotW - splitX) / 5;
+        const idx = Math.min(4, Math.max(0, Math.floor((px - splitX) / stepX)));
+        const val = yToVal(py);
+        for (let k = 0; k <= idx; k++) {
+          if (userVals[k] === null || k === idx) userVals[k] = val;
+        }
+        if (userVals.some(v => v !== null)) document.getElementById('btn-submit-plot').disabled = false;
+        drawChart(false);
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (session.answered) return;
+        drawing = true; canvas.setPointerCapture(e.pointerId); handlePointer(e);
+      });
+      canvas.addEventListener('pointermove', handlePointer);
+      canvas.addEventListener('pointerup', () => { drawing = false; });
+      drawChart(false);
+    }
+
+    function evaluateExtraplot() {
+      if (session.answered) return;
+      session.answered = true;
+      const { item, userVals, drawChart } = session.extra;
+      const lastKnown = item.known[item.known.length - 1];
+      for (let i = 0; i < 5; i++) {
+        if (userVals[i] === null) userVals[i] = i === 0 ? lastKnown : userVals[i - 1];
+      }
+      drawChart(true);
+      document.getElementById('plot-actions').classList.add('hidden');
+      const range = item.maxY - item.minY;
+      let errSum = 0;
+      for (let i = 0; i < 5; i++) errSum += Math.abs(userVals[i] - item.target[i]) / range;
+      const avgErr = errSum / 5;
+      const pts = Math.max(10, Math.round(100 * (1 - avgErr * 2.2)));
+      const em = pts >= 75 ? '🟩' : (pts >= 45 ? '🟨' : '🟥');
+      session.score += pts; session.emojis.push(em); updateProgressHUD();
+      sfx(pts >= 60 ? 'win' : 'lose');
+      showFeedback(`Precisión de curva: +${pts} pts (Línea coral = dato real). ${item.fact}`);
+    }
+
+    // 2. TRAZA LA FRONTERA (Bordivide)
+    function renderBordivide(arena, item) {
+      const pts = [[...item.start]];
+      session.extra = { item, pts };
+      arena.innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:14px;align-items:center;">
+          <div style="background:var(--surface);border:2px solid var(--ink);border-radius:999px;padding:6px 18px;font-weight:800;font-size:0.95rem;">
+            ${item.pair}
+          </div>
+          <div class="interactive-box" style="width:100%;max-width:460px;padding:8px;background:#DBEAFE;">
+            <svg id="border-svg" viewBox="0 0 320 200" style="width:100%;height:240px;display:block;cursor:crosshair;border-radius:10px;">
+              <rect width="320" height="200" fill="#DBEAFE"/>
+              <path d="${item.landA}" fill="#E6DEC8" stroke="#9C8F75" stroke-width="1"/>
+              <path d="${item.landB}" fill="#D6CCB5" stroke="#9C8F75" stroke-width="1"/>
+              <polyline id="real-border-line" points="" fill="none" stroke="#E05A47" stroke-width="4" stroke-linecap="round" stroke-dasharray="6 4" class="hidden"/>
+              <polyline id="user-border-line" points="${pts[0][0]},${pts[0][1]}" fill="none" stroke="#3B49DF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+              <g id="user-border-dots">
+                <circle cx="${pts[0][0]}" cy="${pts[0][1]}" r="4.5" fill="#fff" stroke="#3B49DF" stroke-width="2.5"/>
+              </g>
+            </svg>
+          </div>
+          <div id="border-controls" style="display:flex;justify-content:space-between;width:100%;max-width:460px;gap:10px;">
+            <button class="btn-3d" onclick="undoBorderPoint()">↶ Deshacer</button>
+            <button id="btn-submit-border" class="btn-3d btn-indigo" disabled onclick="submitBorder()">Confirmar frontera</button>
+          </div>
+          <div id="round-fb" class="result-callout hidden" style="width:100%;"></div>
+        </div>
+      `;
+      const svg = document.getElementById('border-svg');
+      svg.addEventListener('pointerdown', (e) => {
+        if (session.answered) return;
+        const r = svg.getBoundingClientRect();
+        pts.push([Math.round(((e.clientX - r.left) / r.width) * 320), Math.round(((e.clientY - r.top) / r.height) * 200)]);
+        sfx('tick'); redrawBorder();
+      });
+    }
+
+    function redrawBorder() {
+      const { pts } = session.extra;
+      document.getElementById('user-border-line').setAttribute('points', pts.map(p => p.join(',')).join(' '));
+      document.getElementById('user-border-dots').innerHTML = pts.map(p =>
+        `<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="#fff" stroke="#3B49DF" stroke-width="2.5"/>`
+      ).join('');
+      document.getElementById('btn-submit-border').disabled = pts.length < 3;
+    }
+
+    function undoBorderPoint() {
+      if (session.answered) return;
+      const { pts } = session.extra;
+      if (pts.length > 1) { pts.pop(); sfx('click'); redrawBorder(); }
+    }
+
+    function submitBorder() {
+      if (session.answered) return;
+      session.answered = true;
+      const { item, pts } = session.extra;
+      const realLine = document.getElementById('real-border-line');
+      realLine.setAttribute('points', item.realPts.map(p => p.join(',')).join(' '));
+      realLine.classList.remove('hidden');
+      document.getElementById('border-controls').classList.add('hidden');
+      let totalDist = 0;
+      pts.forEach(([ux, uy]) => {
+        let minD = Infinity;
+        item.realPts.forEach(([rx, ry]) => { const d = Math.hypot(ux - rx, uy - ry); if (d < minD) minD = d; });
+        totalDist += minD;
+      });
+      const avgD = totalDist / pts.length;
+      const ptsScore = Math.max(15, Math.min(100, Math.round(115 - avgD * 1.4)));
+      const em = ptsScore >= 75 ? '🟩' : (ptsScore >= 45 ? '🟨' : '🟥');
+      session.score += ptsScore; session.emojis.push(em); updateProgressHUD();
+      sfx(ptsScore >= 60 ? 'win' : 'lose');
+      showFeedback(`Precisión cartográfica: +${ptsScore} pts (Línea coral = frontera real). ${item.fact}`);
+    }
+
+    // 3. REPARTO MUNDIAL (Piecemeal)
+    function renderPiecemeal(arena, item) {
+      let pct = 50;
+      session.extra = { item, getPct: () => pct, setPct: (v) => { pct = Math.max(1, Math.min(99, Math.round(v))); updateDonut(); } };
+      arena.innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <div>
+            <h3 style="font-size:1.18rem;margin-bottom:2px;">${item.q}</h3>
+            <p style="font-size:0.82rem;color:var(--ink-muted);font-weight:600;">${item.sub}</p>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:24px;padding:8px 0;">
+            <div style="position:relative;width:210px;height:210px;touch-action:none;">
+              <svg id="donut-svg" viewBox="0 0 200 200" style="width:100%;height:100%;cursor:grab;">
+                <circle cx="100" cy="100" r="72" fill="none" stroke="#EAB308" stroke-width="28"/>
+                <circle id="donut-arc" cx="100" cy="100" r="72" fill="none" stroke="#3B49DF" stroke-width="28" stroke-dasharray="226.2 452.4" transform="rotate(-90 100 100)"/>
+                <circle cx="100" cy="100" r="58" fill="#FFFFFF" stroke="#182232" stroke-width="2"/>
+                <circle cx="100" cy="100" r="86" fill="none" stroke="#182232" stroke-width="2"/>
+                <circle id="donut-knob" cx="100" cy="172" r="10" fill="#FFFFFF" stroke="#3B49DF" stroke-width="3.5"/>
+              </svg>
+              <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;">
+                <span style="font-size:0.7rem;font-weight:700;color:var(--ink-muted);max-width:90px;text-align:center;">${item.labelA}</span>
+                <span id="donut-center-pct" class="font-mono" style="font-size:1.55rem;font-weight:800;">50%</span>
+              </div>
+            </div>
+            <div style="flex:1;min-width:220px;display:flex;flex-direction:column;gap:12px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;background:var(--surface-alt);padding:10px 14px;border-radius:12px;border:1.5px solid var(--border);">
+                <span style="font-weight:700;font-size:0.86rem;display:flex;align-items:center;gap:6px;">
+                  <span style="width:12px;height:12px;border-radius:3px;background:#3B49DF;"></span>${item.labelA}
+                </span>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <button class="btn-circle" style="width:30px;height:30px;" onclick="sfx('tick');session.extra.setPct(session.extra.getPct()-1)">−</button>
+                  <span id="lbl-pct-a" class="font-mono" style="width:42px;text-align:center;font-weight:800;">50%</span>
+                  <button class="btn-circle" style="width:30px;height:30px;" onclick="sfx('tick');session.extra.setPct(session.extra.getPct()+1)">+</button>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;background:var(--surface-alt);padding:10px 14px;border-radius:12px;border:1.5px solid var(--border);">
+                <span style="font-weight:700;font-size:0.86rem;display:flex;align-items:center;gap:6px;">
+                  <span style="width:12px;height:12px;border-radius:3px;background:#EAB308;"></span>${item.labelB}
+                </span>
+                <span id="lbl-pct-b" class="font-mono" style="font-weight:800;padding-right:10px;">50%</span>
+              </div>
+              <button id="btn-lock-donut" class="btn-3d btn-indigo" style="width:100%;" onclick="lockDonut()">Bloquear porcentaje</button>
+            </div>
+          </div>
+          <div id="round-fb" class="result-callout hidden"></div>
+        </div>
+      `;
+      const svg = document.getElementById('donut-svg');
+      const circ = 2 * Math.PI * 72;
+      let dragging = false;
+
+      function updateDonut() {
+        const dash = (pct / 100) * circ;
+        document.getElementById('donut-arc').setAttribute('stroke-dasharray', `${dash.toFixed(1)} ${circ.toFixed(1)}`);
+        const angle = (pct / 100) * Math.PI * 2 - Math.PI / 2;
+        const knob = document.getElementById('donut-knob');
+        knob.setAttribute('cx', (100 + 72 * Math.cos(angle)).toFixed(1));
+        knob.setAttribute('cy', (100 + 72 * Math.sin(angle)).toFixed(1));
+        document.getElementById('donut-center-pct').textContent = `${pct}%`;
+        document.getElementById('lbl-pct-a').textContent = `${pct}%`;
+        document.getElementById('lbl-pct-b').textContent = `${100 - pct}%`;
+      }
+
+      function onDrag(e) {
+        if (!dragging || session.answered) return;
+        const r = svg.getBoundingClientRect();
+        let deg = (Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180) / Math.PI + 90;
+        if (deg < 0) deg += 360;
+        pct = Math.max(1, Math.min(99, Math.round((deg / 360) * 100)));
+        updateDonut();
+      }
+
+      svg.addEventListener('pointerdown', (e) => { if (session.answered) return; dragging = true; svg.setPointerCapture(e.pointerId); onDrag(e); });
+      svg.addEventListener('pointermove', onDrag);
+      svg.addEventListener('pointerup', () => { dragging = false; });
+      updateDonut();
+    }
+
+    function lockDonut() {
+      if (session.answered) return;
+      session.answered = true;
+      const { item, getPct, setPct } = session.extra;
+      const guess = getPct();
+      const diff = Math.abs(guess - item.real);
+      const pts = Math.max(10, Math.round(100 - diff * 2.5));
+      const em = diff <= 6 ? '🟩' : (diff <= 15 ? '🟨' : '🟥');
+      setPct(item.real);
+      document.getElementById('btn-lock-donut').classList.add('hidden');
+      session.score += pts; session.emojis.push(em); updateProgressHUD();
+      sfx(pts >= 60 ? 'win' : 'lose');
+      showFeedback(`Dato real: ${item.real}% (Tu elección: ${guess}%) · +${pts} pts. ${item.fact}`);
+    }
+
+    // 4. MAPAMUNDI (Antípodas y Radar de Ciudades)
+    function renderWorldSvgMarkup() {
+      return `
+        <rect width="360" height="180" fill="#BFE7DF"/>
+        <g stroke="#182232" stroke-width="0.6" stroke-opacity="0.25" fill="none">
+          <line x1="0" y1="90" x2="360" y2="90"/><line x1="180" y1="0" x2="180" y2="180"/>
+        </g>
+        <g fill="#FAF8F2" stroke="#182232" stroke-width="1.1" stroke-linejoin="round">
+          <path d="M25,25 L95,20 L125,45 L100,72 L78,82 L55,62 L32,45 Z"/>
+          <path d="M125,12 L155,10 L150,28 L128,28 Z"/>
+          <path d="M98,92 L132,98 L142,125 L122,162 L108,162 L102,125 Z"/>
+          <path d="M168,28 L212,24 L218,52 L195,58 L172,54 Z"/>
+          <path d="M168,62 L212,62 L222,95 L204,135 L186,132 L175,95 L162,82 Z"/>
+          <path d="M215,24 L318,26 L332,55 L302,82 L265,88 L235,76 L218,54 Z"/>
+          <path d="M292,112 L332,112 L336,138 L296,140 Z"/>
+          <path d="M348,140 L356,138 L354,152 L346,152 Z"/>
+        </g>
+      `;
+    }
+
+    function renderMapPinGame(arena, item, isAntipode) {
+      let guess = null;
+      const targetX = isAntipode ? (item.x + 180) % 360 : item.x;
+      const targetY = isAntipode ? 180 - item.y : item.y;
+      session.extra = { item, isAntipode, targetX, targetY, getGuess: () => guess };
+
+      arena.innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:14px;align-items:center;">
+          <div style="text-align:center;">
+            <span class="tile-mech mech-map">${isAntipode ? 'Túnel por el centro de la Tierra' : 'Localiza en el mapamundi'}</span>
+            <h3 style="margin-top:6px;font-size:1.25rem;">${isAntipode ? `Estás en: ${item.name}` : `Ubica: ${item.city}`}</h3>
+            <p style="font-size:0.8rem;color:var(--ink-muted);font-weight:600;">${isAntipode ? 'Toca en el mapa dónde sales al otro lado del planeta' : 'Toca directamente sobre el mapa para colocar tu pin'}</p>
+          </div>
+          <div class="interactive-box" style="width:100%;padding:6px;background:#BFE7DF;">
+            <svg id="world-svg" viewBox="0 0 360 180" style="width:100%;height:235px;display:block;cursor:crosshair;border-radius:10px;">
+              ${renderWorldSvgMarkup()}
+              ${isAntipode ? `
+                <circle cx="${item.x}" cy="${item.y}" r="5" fill="#16795A" stroke="#fff" stroke-width="1.5"/>
+                <rect x="${Math.min(285, Math.max(5, item.x - 32))}" y="${Math.max(4, item.y - 19)}" width="64" height="13" rx="6" fill="#16795A"/>
+                <text x="${Math.min(317, Math.max(37, item.x))}" y="${Math.max(13, item.y - 10)}" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#fff">Estás aquí</text>
+              ` : ''}
+              <line id="pin-line" x1="0" y1="0" x2="0" y2="0" stroke="#182232" stroke-width="1.8" stroke-dasharray="3 2" class="hidden"/>
+              <circle id="real-pin" cx="${targetX}" cy="${targetY}" r="5.5" fill="#16795A" stroke="#fff" stroke-width="2" class="hidden"/>
+              <circle id="user-pin" cx="0" cy="0" r="5.5" fill="#E05A47" stroke="#fff" stroke-width="2" class="hidden"/>
+            </svg>
+          </div>
+          <button id="btn-confirm-pin" class="btn-3d btn-emerald" disabled onclick="confirmMapPin()">Confirmar ubicación</button>
+          <div id="round-fb" class="result-callout hidden" style="width:100%;"></div>
+        </div>
+      `;
+
+      const svg = document.getElementById('world-svg');
+      svg.addEventListener('pointerdown', (e) => {
+        if (session.answered) return;
+        const r = svg.getBoundingClientRect();
+        const x = ((e.clientX - r.left) / r.width) * 360;
+        const y = ((e.clientY - r.top) / r.height) * 180;
+        guess = { x, y };
+        const up = document.getElementById('user-pin');
+        up.setAttribute('cx', x.toFixed(1)); up.setAttribute('cy', y.toFixed(1)); up.classList.remove('hidden');
+        document.getElementById('btn-confirm-pin').disabled = false;
+        sfx('tick');
+      });
+    }
+
+    function confirmMapPin() {
+      if (session.answered) return;
+      session.answered = true;
+      const { item, isAntipode, targetX, targetY, getGuess } = session.extra;
+      const g = getGuess();
+      document.getElementById('real-pin').classList.remove('hidden');
+      const line = document.getElementById('pin-line');
+      line.setAttribute('x1', g.x); line.setAttribute('y1', g.y); line.setAttribute('x2', targetX); line.setAttribute('y2', targetY);
+      line.classList.remove('hidden');
+      document.getElementById('btn-confirm-pin').classList.add('hidden');
+      const dx = Math.min(Math.abs(g.x - targetX), 360 - Math.abs(g.x - targetX));
+      const dy = Math.abs(g.y - targetY);
+      const kmErr = Math.round(Math.hypot(dx, dy) * 111);
+      const pts = Math.max(10, Math.round(100 - kmErr / 65));
+      const em = kmErr <= 1200 ? '🟩' : (kmErr <= 3200 ? '🟨' : '🟥');
+      session.score += pts; session.emojis.push(em); updateProgressHUD();
+      sfx(pts >= 60 ? 'win' : 'lose');
+      showFeedback(`Distancia al punto exacto: ${kmErr.toLocaleString('es-ES')} km (+${pts} pts). ${isAntipode ? item.hint : 'Pin verde = ubicación real.'}`);
+    }
+
+    // 5. PINTA LA BANDERA
+    function renderFlagPainter(arena, item) {
+      let selectedColor = item.palette[0];
+      const userCols = ['#EAE6DD', '#EAE6DD', '#EAE6DD'];
+      session.extra = { item, userCols, setBand: (idx) => {
+        if (session.answered) return;
+        userCols[idx] = selectedColor;
+        document.getElementById(`band-${idx}`).setAttribute('fill', selectedColor);
+        sfx('tick');
+      }};
+
+      const rects = item.dir === 'v'
+        ? [0, 1, 2].map(i => `<rect id="band-${i}" x="${i*100}" y="0" width="100" height="180" fill="#EAE6DD" stroke="#182232" stroke-width="2" style="cursor:pointer;" onclick="session.extra.setBand(${i})"/>`).join('')
+        : [0, 1, 2].map(i => `<rect id="band-${i}" x="0" y="${i*60}" width="300" height="60" fill="#EAE6DD" stroke="#182232" stroke-width="2" style="cursor:pointer;" onclick="session.extra.setBand(${i})"/>`).join('');
+
+      arena.innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:16px;align-items:center;">
+          <h3 style="font-size:1.25rem;">Pinta la bandera oficial de ${item.country}</h3>
+          <svg viewBox="0 0 300 180" style="width:100%;max-width:300px;height:180px;border-radius:14px;border:2.5px solid var(--ink);box-shadow:0 4px 0 var(--ink);">
+            ${rects}
+          </svg>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
+            ${item.palette.map((c, idx) => `
+              <button class="pal-btn" style="width:42px;height:42px;border-radius:50%;background:${c};border:3px solid ${idx===0?'#182232':'#94A3B8'};transform:${idx===0?'scale(1.15)':'scale(1)'};transition:transform 0.12s;"
+                onclick="selectPaletteColor(this,'${c}')"></button>
+            `).join('')}
+          </div>
+          <button id="btn-check-flag" class="btn-3d btn-coral" onclick="checkPaintedFlag()">Comprobar bandera</button>
+          <div id="round-fb" class="result-callout hidden" style="width:100%;"></div>
+        </div>
+      `;
+      window.selectPaletteColor = (btn, col) => {
+        selectedColor = col; sfx('click');
+        document.querySelectorAll('.pal-btn').forEach(b => { b.style.borderColor = '#94A3B8'; b.style.transform = 'scale(1)'; });
+        btn.style.borderColor = '#182232'; btn.style.transform = 'scale(1.15)';
+      };
+    }
+
+    function checkPaintedFlag() {
+      if (session.answered) return;
+      session.answered = true;
+      const { item, userCols } = session.extra;
+      let hits = 0;
+      for (let i = 0; i < 3; i++) {
+        if (userCols[i] === item.target[i]) hits++;
+        document.getElementById(`band-${i}`).setAttribute('fill', item.target[i]);
+      }
+      document.getElementById('btn-check-flag').classList.add('hidden');
+      const pts = hits === 3 ? 100 : (hits === 2 ? 60 : 0);
+      session.score += pts; session.emojis.push(hits === 3 ? '🟩' : (hits === 2 ? '🟨' : '🟥')); updateProgressHUD();
+      sfx(hits === 3 ? 'win' : 'lose');
+      showFeedback(hits === 3 ? `¡Bandera perfecta de ${item.country}! +100 pts` : `Acertaste ${hits}/3 franjas (+${pts} pts). Mostrando diseño oficial.`);
+    }
+
+    // 6. CRONO DE PRECISIÓN (Pulso en movimiento)
+    function renderPulseChrono(arena, item) {
+      let pos = 0;
+      let dir = 1;
+      const targetPct = ((item.target - item.min) / (item.max - item.min)) * 100;
+
+      arena.innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:18px;align-items:center;">
+          <div style="text-align:center;">
+            <span class="tile-mech mech-logic">Objetivo: ${item.target} ${item.unit}</span>
+            <h3 style="margin-top:8px;font-size:1.2rem;">${item.title}</h3>
+          </div>
+          <div style="width:100%;max-width:480px;background:var(--surface-alt);border:2px solid var(--ink);border-radius:16px;padding:24px 18px;">
+            <div style="position:relative;height:28px;background:var(--surface-muted);border:2px solid var(--ink);border-radius:999px;overflow:hidden;">
+              <div style="position:absolute;left:calc(${targetPct}% - 14px);width:28px;top:0;bottom:0;background:rgba(22,121,90,0.28);border-left:2px dashed #16795A;border-right:2px dashed #16795A;"></div>
+              <div id="pulse-needle" style="position:absolute;left:0%;top:0;bottom:0;width:6px;background:#E05A47;border-radius:3px;"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:0.78rem;font-weight:800;color:var(--ink-muted);margin-top:8px;" class="font-mono">
+              <span>${item.min} ${item.unit}</span>
+              <span id="pulse-live-val" style="color:var(--ink);font-size:0.95rem;">${item.min} ${item.unit}</span>
+              <span>${item.max} ${item.unit}</span>
+            </div>
+          </div>
+          <button id="btn-stop-pulse" class="btn-3d btn-coral" style="padding:15px 34px;font-size:1.05rem;" onclick="stopPulseChrono()">⏹ ¡DETENER AHORA!</button>
+          <div id="round-fb" class="result-callout hidden" style="width:100%;"></div>
+        </div>
+      `;
+
+      session.extra = { item, getPos: () => pos };
+      function animateNeedle() {
+        if (session.answered) return;
+        pos += dir * 1.15;
+        if (pos >= 100) { pos = 100; dir = -1; }
+        if (pos <= 0) { pos = 0; dir = 1; }
+        const needle = document.getElementById('pulse-needle');
+        const live = document.getElementById('pulse-live-val');
+        if (needle && live) {
+          needle.style.left = `calc(${pos}% - 3px)`;
+          const curVal = Math.round(item.min + (pos / 100) * (item.max - item.min));
+          live.textContent = `${curVal} ${item.unit}`;
+          session.timerHandle = requestAnimationFrame(animateNeedle);
+        }
+      }
+      session.timerHandle = requestAnimationFrame(animateNeedle);
+    }
+
+    function stopPulseChrono() {
+      if (session.answered) return;
+      session.answered = true;
+      clearRoundTimers();
+      const { item, getPos } = session.extra;
+      const pos = getPos();
+      const stoppedVal = Math.round((item.min + (pos / 100) * (item.max - item.min)) * 10) / 10;
+      const targetPct = ((item.target - item.min) / (item.max - item.min)) * 100;
+      const errPct = Math.abs(pos - targetPct);
+      const pts = errPct <= 3.5 ? 100 : (errPct <= 9 ? 75 : (errPct <= 18 ? 40 : 10));
+      const em = pts >= 75 ? '🟩' : (pts >= 40 ? '🟨' : '🟥');
+      document.getElementById('btn-stop-pulse').classList.add('hidden');
+      session.score += pts; session.emojis.push(em); updateProgressHUD();
+      sfx(pts >= 60 ? 'win' : 'lose');
+      showFeedback(`Te detuviste en ${stoppedVal} ${item.unit} (Objetivo: ${item.target} ${item.unit}) · +${pts} pts`);
+    }
+
+    // 7. FRAGMENTOS DE BANDERA
+    function renderFlagZoom(arena, item) {
+      session.extra = { tries: 0 };
+      arena.innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:16px;align-items:center;">
+          <span class="tile-mech mech-map">Pista: ${item.hint}</span>
+          <div style="width:260px;height:175px;border-radius:16px;border:2.5px solid var(--ink);overflow:hidden;background:#fff;position:relative;box-shadow:0 4px 0 var(--ink);">
+            <svg id="fz-svg" viewBox="${item.zoom}" style="width:100%;height:100%;transition:all 0.4s ease;">${item.svg}</svg>
+            <span id="fz-tag" style="position:absolute;bottom:8px;right:8px;background:var(--ink);color:#fff;font-size:0.7rem;font-weight:800;padding:3px 8px;border-radius:6px;">Zoom 3x</span>
+          </div>
+          <div class="choice-grid" style="width:100%;">
+            ${seededShuffle(item.options, Math.random).map(o => `<button class="arcade-opt" onclick="checkFlagZoom(this,'${o}')">${o}</button>`).join('')}
+          </div>
+          <div id="round-fb" class="result-callout hidden" style="width:100%;"></div>
+        </div>
+      `;
+    }
+
+    function checkFlagZoom(btn, sel) {
+      if (session.answered) return;
+      const item = session.deck[session.round];
+      const svg = document.getElementById('fz-svg');
+      const tag = document.getElementById('fz-tag');
+      if (sel === item.country) {
+        session.answered = true;
+        btn.classList.add('correct');
+        svg.setAttribute('viewBox', '0 0 300 200'); tag.textContent = 'Completa';
+        const pts = session.extra.tries === 0 ? 100 : 60;
+        session.score += pts; session.emojis.push(pts === 100 ? '🟩' : '🟨'); updateProgressHUD();
+        sfx('win');
+        showFeedback(`¡Correcto! Es ${item.country} (+${pts} pts)`);
+      } else {
+        session.extra.tries++;
+        btn.disabled = true; btn.classList.add('wrong');
+        sfx('lose');
+        if (session.extra.tries === 1) {
+          svg.setAttribute('viewBox', '35 20 230 160'); tag.textContent = 'Zoom 1.5x';
+          showToast('Incorrecto. Alejando el zoom...');
+        } else {
+          session.answered = true;
+          svg.setAttribute('viewBox', '0 0 300 200'); tag.textContent = 'Completa';
+          session.emojis.push('🟥'); updateProgressHUD();
+          showFeedback(`La bandera correspondía a ${item.country}.`);
+        }
+      }
+    }
+
+    // 8. SILUETAS GIRADAS
+    function renderRotatedSilhouette(arena, item) {
+      arena.innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:14px;align-items:center;">
+          <div style="width:185px;height:185px;background:var(--emerald-soft);border:2.5px solid var(--ink);border-radius:18px;padding:16px;display:flex;align-items:center;justify-content:center;">
+            <svg viewBox="0 0 100 100" style="width:100%;height:100%;">
+              <g id="sil-rot-g" transform="rotate(${item.rot} 50 50)">
+                <path d="${item.path}" fill="#16795A" stroke="#182232" stroke-width="1.8" stroke-linejoin="round"/>
+              </g>
+            </svg>
+          </div>
+          <div style="width:100%;max-width:340px;text-align:center;">
+            <label style="font-size:0.78rem;font-weight:800;color:var(--ink-muted);display:block;margin-bottom:6px;">
+              ↻ Gira el mapa: <span id="rot-deg" class="font-mono">${item.rot}°</span>
+            </label>
+            <input type="range" class="studio-slider" min="0" max="360" value="${item.rot}"
+              oninput="document.getElementById('sil-rot-g').setAttribute('transform','rotate('+this.value+' 50 50)');document.getElementById('rot-deg').textContent=this.value+'°'">
+          </div>
+          <div class="choice-grid" style="width:100%;">
+            ${seededShuffle(item.options, Math.random).map(o => `<button class="arcade-opt" onclick="checkQuizBtn(this,'${o}','${item.country}','Continente: ${item.cont}.')">${o}</button>`).join('')}
+          </div>
+          <div id="round-fb" class="result-callout hidden" style="width:100%;"></div>
+        </div>
+      `;
+    }
+
+    // 9. ORDENA EL RANKING
+    function renderOrderSorter(arena, item) {
+      const current = seededShuffle(item.items, Math.random);
+      let selectedIdx = null;
+      session.extra = { item, current, selectTile: (idx) => {
+        if (session.answered) return;
+        sfx('click');
+        if (selectedIdx === null) { selectedIdx = idx; renderTiles(); }
+        else if (selectedIdx === idx) { selectedIdx = null; renderTiles(); }
+        else { [current[selectedIdx], current[idx]] = [current[idx], current[selectedIdx]]; selectedIdx = null; renderTiles(); }
+      }};
+
+      arena.innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div style="text-align:center;">
+            <span class="tile-mech mech-logic">Toca dos fichas para intercambiarlas</span>
+            <h3 style="margin-top:6px;font-size:1.15rem;">${item.crit}</h3>
+          </div>
+          <div id="sorter-list" class="choice-stack"></div>
+          <button id="btn-check-order" class="btn-3d btn-indigo" onclick="checkOrderSorter()">Comprobar orden (1º Menor → 4º Mayor)</button>
+          <div id="round-fb" class="result-callout hidden"></div>
+        </div>
+      `;
+
+      function renderTiles() {
+        document.getElementById('sorter-list').innerHTML = current.map((el, idx) => `
+          <button class="arcade-opt" style="justify-content:space-between;border-color:${selectedIdx===idx?'#3B49DF':'#182232'};background:${selectedIdx===idx?'#ECEEFE':'#FFFFFF'};"
+            onclick="session.extra.selectTile(${idx})">
+            <span style="display:flex;align-items:center;gap:10px;">
+              <span class="font-mono" style="background:var(--surface-muted);padding:2px 8px;border-radius:6px;font-size:0.8rem;">#${idx+1}</span>
+              <span>${el.name}</span>
+            </span>
+            <span style="font-size:0.82rem;color:var(--ink-muted);">⇅</span>
+          </button>
+        `).join('');
+      }
+      renderTiles();
+    }
+
+    function checkOrderSorter() {
+      if (session.answered) return;
+      session.answered = true;
+      const { item, current } = session.extra;
+      const sorted = [...item.items].sort((a, b) => a.val - b.val);
+      let hits = 0;
+      current.forEach((el, i) => { if (el.name === sorted[i].name) hits++; });
+      document.getElementById('sorter-list').innerHTML = current.map((el, idx) => {
+        const ok = el.name === sorted[idx].name;
+        return `<div class="arcade-opt ${ok ? 'correct' : 'wrong'}" style="justify-content:space-between;"><span>#${idx+1} ${el.name}</span><span class="font-mono" style="font-size:0.82rem;">${el.disp}</span></div>`;
+      }).join('');
+      document.getElementById('btn-check-order').classList.add('hidden');
+      const pts = hits === 4 ? 100 : (hits >= 2 ? 50 : 0);
+      session.score += pts; session.emojis.push(hits === 4 ? '🟩' : (hits >= 2 ? '🟨' : '🟥')); updateProgressHUD();
+      sfx(hits >= 2 ? 'win' : 'lose');
+      showFeedback(`${hits}/4 posiciones exactas (+${pts} pts).`);
+    }
+
+    // 10. PARALELO MÓVIL
+    function renderLatitudeDrag(arena, item) {
+      let userLat = 0;
+      session.extra = { item, getLat: () => userLat };
+      arena.innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:14px;align-items:center;">
+          <div style="text-align:center;">
+            <span class="tile-mech mech-map">Arrastra la línea roja sobre el mapa</span>
+            <h3 style="margin-top:6px;font-size:1.25rem;">Latitud de: ${item.city}</h3>
+          </div>
+          <div class="interactive-box" style="width:100%;padding:6px;background:#BFE7DF;">
+            <svg id="lat-svg" viewBox="0 0 360 180" style="width:100%;height:230px;display:block;cursor:ns-resize;border-radius:10px;">
+              ${renderWorldSvgMarkup()}
+              <line id="real-lat-line" x1="0" y1="${90 - item.lat}" x2="360" y2="${90 - item.lat}" stroke="#16795A" stroke-width="3" stroke-dasharray="5 3" class="hidden"/>
+              <line id="user-lat-line" x1="0" y1="90" x2="360" y2="90" stroke="#E05A47" stroke-width="3.2"/>
+            </svg>
+          </div>
+          <div class="font-mono" style="font-weight:800;font-size:1.05rem;">Paralelo seleccionado: <span id="lat-readout">0° Ecuador</span></div>
+          <button id="btn-confirm-lat" class="btn-3d btn-coral" onclick="confirmLatitude()">Confirmar paralelo</button>
+          <div id="round-fb" class="result-callout hidden" style="width:100%;"></div>
+        </div>
+      `;
+      const svg = document.getElementById('lat-svg');
+      let drag = false;
+      function moveLat(e) {
+        if (!drag || session.answered) return;
+        const r = svg.getBoundingClientRect();
+        const y = Math.max(5, Math.min(175, ((e.clientY - r.top) / r.height) * 180));
+        userLat = Math.round(90 - y);
+        document.getElementById('user-lat-line').setAttribute('y1', y);
+        document.getElementById('user-lat-line').setAttribute('y2', y);
+        document.getElementById('lat-readout').textContent = `${Math.abs(userLat)}° ${userLat >= 0 ? 'Norte' : 'Sur'}`;
+      }
+      svg.addEventListener('pointerdown', (e) => { drag = true; svg.setPointerCapture(e.pointerId); moveLat(e); });
+      svg.addEventListener('pointermove', moveLat);
+      svg.addEventListener('pointerup', () => { drag = false; });
+    }
+
+    function confirmLatitude() {
+      if (session.answered) return;
+      session.answered = true;
+      const { item, getLat } = session.extra;
+      const guess = getLat();
+      const diff = Math.abs(guess - item.lat);
+      const pts = Math.max(10, Math.round(100 - diff * 2.2));
+      document.getElementById('real-lat-line').classList.remove('hidden');
+      document.getElementById('btn-confirm-lat').classList.add('hidden');
+      session.score += pts; session.emojis.push(diff <= 7 ? '🟩' : (diff <= 18 ? '🟨' : '🟥')); updateProgressHUD();
+      sfx(pts >= 60 ? 'win' : 'lose');
+      showFeedback(`Latitud real: ${Math.abs(item.lat)}° ${item.lat >= 0 ? 'N' : 'S'} (Desviación: ${diff.toFixed(1)}°) · +${pts} pts`);
+    }
+
+    // 11. DESLIZADORES TÁCTILES
+    function renderSliderGame(arena, item) {
+      session.extra = item;
+      const mid = Math.round(((item.min + item.max) / 2) / item.step) * item.step;
+      const fmt = (v) => item.isYear ? v : Number(v).toLocaleString('es-ES') + item.unit;
+      arena.innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <div style="background:var(--surface-alt);border:2px solid var(--border);border-radius:16px;padding:18px;text-align:center;">
+            <span class="tile-mech mech-dial">${item.cat}</span>
+            <h3 style="margin-top:8px;font-size:1.2rem;">${item.item}</h3>
+          </div>
+          <div id="sl-panel" style="background:var(--surface);border:2px solid var(--ink);border-radius:16px;padding:20px;text-align:center;">
+            <div id="sl-disp" class="font-mono" style="font-size:2rem;font-weight:800;margin-bottom:12px;">${fmt(mid)}</div>
+            <input id="sl-rng" type="range" class="studio-slider" min="${item.min}" max="${item.max}" step="${item.step}" value="${mid}"
+              oninput="document.getElementById('sl-disp').textContent = ${!!item.isYear} ? this.value : Number(this.value).toLocaleString('es-ES') + '${item.unit}'">
+            <div style="display:flex;justify-content:space-between;font-size:0.76rem;font-weight:700;color:var(--ink-muted);margin-top:8px;">
+              <span>${fmt(item.min)}</span><span>${fmt(item.max)}</span>
+            </div>
+            <button class="btn-3d btn-coral" style="width:100%;margin-top:16px;" onclick="submitSliderValue()">Confirmar valor</button>
+          </div>
+          <div id="round-fb" class="result-callout hidden"></div>
+        </div>
+      `;
+    }
+
+    function submitSliderValue() {
+      if (session.answered) return;
+      session.answered = true;
+      const item = session.extra;
+      const guess = Number(document.getElementById('sl-rng').value);
+      const fmt = (v) => item.isYear ? v : Number(v).toLocaleString('es-ES') + item.unit;
+      let pts = 0, em = '🟥';
+      if (item.isYear) {
+        const diff = Math.abs(guess - item.real);
+        pts = diff === 0 ? 100 : (diff <= 2 ? 75 : (diff <= 5 ? 45 : 10));
+        em = diff <= 2 ? '🟩' : (diff <= 5 ? '🟨' : '🟥');
+      } else {
+        const ratio = Math.abs(guess - item.real) / item.real;
+        pts = ratio <= 0.12 ? 100 : (ratio <= 0.28 ? 75 : (ratio <= 0.5 ? 40 : 10));
+        em = ratio <= 0.22 ? '🟩' : (ratio <= 0.45 ? '🟨' : '🟥');
+      }
+      document.getElementById('sl-panel').classList.add('hidden');
+      session.score += pts; session.emojis.push(em); updateProgressHUD();
+      sfx(pts >= 60 ? 'win' : 'lose');
+      showFeedback(`Dato real: ${fmt(item.real)} (Tu respuesta: ${fmt(guess)}) · +${pts} pts`);
+    }
+
+    // 12. DUELOS Y QUIZ
+    function renderBinaryDuel(arena, item) {
+      session.extra = item;
+      arena.innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <h3 style="text-align:center;font-size:1.2rem;">${item.q}</h3>
+          <div class="choice-grid">
+            <button id="duel-a" class="arcade-opt" style="flex-direction:column;padding:24px 16px;" onclick="resolveDuel('a')">
+              <span style="font-size:1.08rem;">${item.a.name}</span>
+              <span id="duel-va" class="hidden font-mono" style="font-size:0.86rem;color:var(--emerald-dark);">${item.a.label}</span>
+            </button>
+            <button id="duel-b" class="arcade-opt" style="flex-direction:column;padding:24px 16px;" onclick="resolveDuel('b')">
+              <span style="font-size:1.08rem;">${item.b.name}</span>
+              <span id="duel-vb" class="hidden font-mono" style="font-size:0.86rem;color:var(--emerald-dark);">${item.b.label}</span>
+            </button>
+          </div>
+          <div id="round-fb" class="result-callout hidden"></div>
+        </div>
+      `;
+    }
+
+    function resolveDuel(pick) {
+      if (session.answered) return;
+      session.answered = true;
+      const item = session.extra;
+      document.getElementById('duel-va').classList.remove('hidden');
+      document.getElementById('duel-vb').classList.remove('hidden');
+      const win = item.lower ? (item.a.val <= item.b.val ? 'a' : 'b') : (item.a.val >= item.b.val ? 'a' : 'b');
+      const ok = pick === win;
+      document.getElementById(`duel-${pick}`).classList.add(ok ? 'correct' : 'wrong');
+      if (!ok) document.getElementById(`duel-${win}`).classList.add('correct');
+      session.score += ok ? 100 : 0; session.emojis.push(ok ? '🟩' : '🟥'); updateProgressHUD();
+      sfx(ok ? 'win' : 'lose');
+      showFeedback(ok ? '¡Correcto! +100 pts' : `La respuesta correcta era ${win === 'a' ? item.a.name : item.b.name}.`);
+    }
+
+    function renderWhatFirst(arena, item) {
+      session.extra = item;
+      arena.innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <h3 style="text-align:center;font-size:1.2rem;">¿Qué ocurrió PRIMERO en la historia?</h3>
+          <div class="choice-grid">
+            <button id="wf-a" class="arcade-opt" style="flex-direction:column;padding:22px 14px;" onclick="resolveWhatFirst('a')">
+              <span>${item.a.name}</span>
+              <span id="wf-ya" class="hidden font-mono" style="font-size:0.86rem;">Año ${item.a.year}</span>
+            </button>
+            <button id="wf-b" class="arcade-opt" style="flex-direction:column;padding:22px 14px;" onclick="resolveWhatFirst('b')">
+              <span>${item.b.name}</span>
+              <span id="wf-yb" class="hidden font-mono" style="font-size:0.86rem;">Año ${item.b.year}</span>
+            </button>
+          </div>
+          <div id="round-fb" class="result-callout hidden"></div>
+        </div>
+      `;
+    }
+
+    function resolveWhatFirst(pick) {
+      if (session.answered) return;
+      session.answered = true;
+      const item = session.extra;
+      document.getElementById('wf-ya').classList.remove('hidden');
+      document.getElementById('wf-yb').classList.remove('hidden');
+      const win = item.a.year <= item.b.year ? 'a' : 'b';
+      const ok = pick === win;
+      document.getElementById(`wf-${pick}`).classList.add(ok ? 'correct' : 'wrong');
+      if (!ok) document.getElementById(`wf-${win}`).classList.add('correct');
+      session.score += ok ? 100 : 0; session.emojis.push(ok ? '🟩' : '🟥'); updateProgressHUD();
+      sfx(ok ? 'win' : 'lose');
+      showFeedback(ok ? '¡Cronología acertada! +100 pts' : 'Ocurrió antes la otra opción.');
+    }
+
+    function renderQuiz4(arena, item) {
+      arena.innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <div style="background:var(--surface-alt);border:2px solid var(--border);border-radius:16px;padding:18px;text-align:center;">
+            <span class="tile-mech mech-logic">${item.badge}</span>
+            <h3 style="margin-top:8px;font-size:1.2rem;">${item.title}</h3>
+            <p style="font-size:0.84rem;color:var(--ink-muted);margin-top:4px;">${item.sub}</p>
+          </div>
+          <div class="choice-grid">
+            ${seededShuffle(item.options, Math.random).map(o => `<button class="arcade-opt" onclick="checkQuizBtn(this,'${o}','${item.correct}','${item.note.replace(/'/g,"\\'")}')">${o}</button>`).join('')}
+          </div>
+          <div id="round-fb" class="result-callout hidden"></div>
+        </div>
+      `;
+    }
+
+    function checkQuizBtn(btn, sel, correct, note) {
+      if (session.answered) return;
+      session.answered = true;
+      document.querySelectorAll('.arcade-opt').forEach(b => {
+        b.disabled = true;
+        if (b.textContent.trim() === correct) b.classList.add('correct');
+      });
+      const ok = sel === correct;
+      if (!ok) btn.classList.add('wrong');
+      session.score += ok ? 100 : 0; session.emojis.push(ok ? '🟩' : '🟥'); updateProgressHUD();
+      sfx(ok ? 'win' : 'lose');
+      showFeedback(`${ok ? '¡Exacto! +100 pts.' : `Incorrecto (era ${correct}).`} ${note}`);
+    }
+
+    function renderFakeFlags(arena, item) {
+      const list = seededShuffle(item.variants, Math.random);
+      arena.innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:16px;align-items:center;">
+          <h3 style="font-size:1.2rem;">¿Cuál es la bandera AUTÉNTICA de ${item.country}?</h3>
+          <div class="choice-grid" style="width:100%;">
+            ${list.map(v => `
+              <button class="arcade-opt" style="padding:12px;" onclick="checkFakeFlagBtn(this,${v.ok},'${item.country}')">
+                <svg viewBox="0 0 300 200" style="width:100%;max-width:170px;height:110px;border-radius:8px;border:2px solid var(--ink);">${v.svg}</svg>
+              </button>
+            `).join('')}
+          </div>
+          <div id="round-fb" class="result-callout hidden" style="width:100%;"></div>
+        </div>
+      `;
+    }
+
+    function checkFakeFlagBtn(btn, ok, country) {
+      if (session.answered) return;
+      session.answered = true;
+      document.querySelectorAll('.arcade-opt').forEach(b => b.disabled = true);
+      btn.classList.add(ok ? 'correct' : 'wrong');
+      session.score += ok ? 100 : 0; session.emojis.push(ok ? '🟩' : '🟥'); updateProgressHUD();
+      sfx(ok ? 'win' : 'lose');
+      showFeedback(ok ? `¡Ojo clínico! Esa es la bandera oficial de ${country} (+100 pts).` : `Esa tenía un error en los colores o franjas de ${country}.`);
+    }
+
+    function showFeedback(text) {
+      const fb = document.getElementById('round-fb');
+      fb.classList.remove('hidden');
+      fb.innerHTML = `
+        <p style="font-size:0.92rem;font-weight:700;">${text}</p>
+        <button class="btn-3d btn-emerald" onclick="nextRound()">
+          ${session.round + 1 < session.total ? 'Siguiente ronda →' : 'Ver puntuación final'}
+        </button>
+      `;
+    }
+
+    // =========================================================================
+    // 8. COMPARTIR Y ARRANQUE
+    // =========================================================================
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(window._t);
+      window._t = setTimeout(() => t.classList.remove('show'), 2400);
+    }
+
+    function copyTextToClipboard(txt) {
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('📋 Resultado copiado al portapapeles');
+      } catch (e) {
+        showToast('No se pudo copiar');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function shareResult() {
+      const g = GAMES.find(x => x.id === session.gameId);
+      const streak = calculateCurrentStreak();
+      const header = session.isDaily
+        ? `Geo&Logic Hub Games · Reto Diario (${getTodayISO()}) 🔥 ${streak}d`
+        : `Geo&Logic Hub Games · ${g.title}`;
+      copyTextToClipboard(`${header}\nPuntuación: ${session.score}/500 pts\n${session.emojis.join('')}`);
+    }
+
+    function shareDailyRecord() {
+      const today = getTodayISO();
+      const rec = store.dailyCompleted[today];
+      if (!rec) return;
+      const g = GAMES.find(x => x.id === rec.gameId);
+      const streak = calculateCurrentStreak();
+      copyTextToClipboard(`Geo&Logic Hub Games · Reto Diario (${today}) 🔥 ${streak}d\nJuego: ${g ? g.title : ''}\nPuntuación: ${rec.score}/500 pts\n${rec.emojis}`);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadStore();
+      initQuickSelect();
+      updateCountdown();
+      setInterval(updateCountdown, 1000);
+      renderHub();
+    });
+  </script>
+</body>
+</html>
